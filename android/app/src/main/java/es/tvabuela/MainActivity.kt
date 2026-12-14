@@ -25,7 +25,7 @@ import androidx.media3.ui.PlayerView
  * Pantalla única de la app. Funciona como una tele normal:
  *  - Arranca en el último canal visto.
  *  - ▲ / ▼ (o CH+ / CH-) cambian de canal.
- *  - OK abre la lista de canales (o, en Antena 3, Nova..., abre su app oficial).
+ *  - OK abre la lista de canales. Antena 3, Nova... se abren solos en su app oficial al llegar a ellos.
  *  - Atrás cierra la lista o recuerda qué canal es. No saca de la app por accidente.
  *  - Los números (si el mando los tiene) van directos a un canal.
  */
@@ -38,10 +38,13 @@ class MainActivity : Activity() {
     private var listaAbierta = false
     private var selLista = 0
     private var numeroTecleado = ""
+    /** true mientras se está en Atresplayer/Mitele: al volver no se reabre sola. */
+    private var enAppOficial = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val ocultarCartel = Runnable { v<View>(R.id.cartel).visibility = View.GONE }
     private val cerrarListaSola = Runnable { cerrarLista() }
+    private val abrirApp = Runnable { abrirAppOficial(canales[actual]) }
     private val noCarga = Runnable { aviso("Este canal no funciona ahora.\nPulsa ▲ o ▼ para cambiar.") }
     private val irANumero = Runnable {
         val n = numeroTecleado.toIntOrNull() ?: 0
@@ -75,7 +78,10 @@ class MainActivity : Activity() {
             })
         }
         val ultimo = prefs.getInt("ultimoCanal", 0)
-        sintonizar(if (ultimo in canales.indices) ultimo else 0)
+        // Si se vuelve de Atresplayer con "atrás", no se reabre: se queda en el canal para poder cambiar
+        val reabrir = !enAppOficial
+        enAppOficial = false
+        sintonizar(if (ultimo in canales.indices) ultimo else 0, abrirSola = reabrir)
     }
 
     override fun onStop() {
@@ -88,18 +94,25 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- canales
 
-    private fun sintonizar(i: Int) {
+    private fun sintonizar(i: Int, abrirSola: Boolean = true) {
         actual = (i + canales.size) % canales.size
         prefs.edit().putInt("ultimoCanal", actual).apply()
         val c = canales[actual]
         mostrarCartel()
         handler.removeCallbacks(noCarga)
+        handler.removeCallbacks(abrirApp)
         val p = player ?: return
         p.stop()
         p.clearMediaItems()
 
         if (c.esApp) {
-            aviso("Pulsa OK para ver ${c.nombre}\n(se abre ${c.app})")
+            if (abrirSola) {
+                // Como en una tele: se espera un poco por si se está pasando de canal, y se abre solo
+                aviso("Poniendo ${c.nombre}…")
+                handler.postDelayed(abrirApp, 2_000)
+            } else {
+                aviso("Pulsa OK para seguir viendo ${c.nombre}\no ▲ ▼ para cambiar de canal")
+            }
             return
         }
         aviso("Cargando ${c.nombre}…")
@@ -149,19 +162,27 @@ class MainActivity : Activity() {
         // Primero, directo a la emisión del canal; si la app no entiende el enlace, se abre sin más
         if (c.directo != null) {
             val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
-            try {
-                startActivity(directo)
-                return
-            } catch (_: ActivityNotFoundException) {
-            }
+            if (saltarA(directo)) return
         }
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
-        if (intent != null) startActivity(intent)
+        if (intent != null) saltarA(intent)
+    }
+
+    /** Abre la otra app sin animación, para que parezca un cambio de canal y no un salto. */
+    private fun saltarA(intent: Intent): Boolean = try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+        enAppOficial = true
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     // ---------------------------------------------------------------- lista
 
     private fun abrirLista() {
+        handler.removeCallbacks(abrirApp)
         listaAbierta = true
         selLista = actual
         pintarLista()
@@ -231,7 +252,7 @@ class MainActivity : Activity() {
         when {
             arriba -> sintonizar(actual + 1)
             abajo -> sintonizar(actual - 1)
-            ok -> if (canales[actual].esApp) abrirAppOficial(canales[actual]) else abrirLista()
+            ok -> if (canales[actual].esApp) { handler.removeCallbacks(abrirApp); abrirAppOficial(canales[actual]) } else abrirLista()
             keyCode == KeyEvent.KEYCODE_MENU -> abrirLista()
             atras -> mostrarCartel()   // no sale de la app: solo recuerda el canal
             else -> return super.onKeyDown(keyCode, event)  // volumen, Home... los gestiona la tele

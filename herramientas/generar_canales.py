@@ -48,6 +48,18 @@ DIRECTOS = {
 PRUEBA = {"nombre": "Canal de prueba", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "logo": ""}
 
 
+def slug(nombre):
+    return re.sub(r"[^a-z0-9]", "", nombre.lower().replace("ñ", "n"))
+
+
+def poner_icono(canal, carpeta):
+    """Logo que va dentro de la app (canales/logos/<slug>.png), si existe."""
+    ruta = f"logos/{slug(canal['nombre'])}.png"
+    if (carpeta / ruta).exists():
+        canal["icono"] = ruta
+    return canal
+
+
 def leer_m3u(texto):
     canales, info = [], None
     for linea in texto.splitlines():
@@ -90,7 +102,9 @@ def main():
         else:
             print("No encontrado:", nombre)
     salida.append(PRUEBA)
-    destino = pathlib.Path(__file__).resolve().parent.parent / "canales" / "canales.json"
+    carpeta = pathlib.Path(__file__).resolve().parent.parent / "canales"
+    salida = [poner_icono(c, carpeta) for c in salida]
+    destino = carpeta / "canales.json"
     destino.write_text(json.dumps(salida, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(salida)} canales guardados en {destino}")
 

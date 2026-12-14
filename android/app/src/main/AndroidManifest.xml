@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para abrirse sola al encender la tele -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Es una app de tele: no necesita pantalla táctil y debe salir en el menú de Android TV / Fire TV -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -22,6 +25,7 @@
     <application
         android:allowBackup="true"
         android:banner="@drawable/banner"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/icono"
         android:label="@string/app_name"
         android:theme="@style/Tema"
@@ -39,5 +43,29 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Flechas del mando dentro de Atresplayer/Mitele: vuelven aquí cambiando de canal -->
+        <service
+            android:name=".Zapping"
+            android:exported="false"
+            android:label="@string/zapping_nombre"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/zapping" />
+        </service>
+
+        <!-- Abre la app al encender el aparato -->
+        <receiver
+            android:name=".Arranque"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

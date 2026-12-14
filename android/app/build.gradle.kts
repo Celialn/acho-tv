@@ -16,7 +16,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Versión optimizada para el Fire TV: más pequeña y algo más rápida
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // De momento la APK "release" se firma con la clave de depuración para poder instalarla
             // directamente. Para publicarla en una tienda habría que crear una clave propia.
             signingConfig = signingConfigs.getByName("debug")

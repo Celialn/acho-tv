@@ -15,73 +15,228 @@
         app:show_buffering="never"
         app:resize_mode="fit" />
 
-    <!-- Número y nombre del canal: grande, arriba a la izquierda -->
-    <LinearLayout
+    <!-- Cartel de canal: tarjeta flotante abajo, sobre una sombra suave (estilo smart TV actual) -->
+    <FrameLayout
         android:id="@+id/cartel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="48dp"
-        android:layout_marginTop="32dp"
-        android:background="@drawable/fondo_cartel"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="28dp"
-        android:paddingVertical="14dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/cartelNum"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
-            android:textColor="#FFD23F"
-            android:textSize="64sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/cartelNom"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@android:color/white"
-            android:textSize="40sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Mensajes: cargando / no funciona / pulsa OK -->
-    <TextView
-        android:id="@+id/aviso"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginHorizontal="48dp"
-        android:layout_marginBottom="48dp"
-        android:background="@drawable/fondo_cartel"
-        android:gravity="center"
-        android:padding="20dp"
-        android:textColor="@android:color/white"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
-
-    <!-- Lista de canales (al pulsar OK) -->
-    <LinearLayout
-        android:id="@+id/lista"
-        android:layout_width="420dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="#EE0A0A14"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="24dp"
+        android:background="@drawable/sombra_inferior"
+        android:paddingTop="80dp"
         android:visibility="gone">
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="40dp"
+            android:layout_marginBottom="36dp"
+            android:background="@drawable/fondo_cristal"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="20dp">
+
+            <!-- Logo del canal en su tarjeta; si no hay logo, el número en la pastilla azul -->
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/cartelNum"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/fondo_numero"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:minWidth="96dp"
+                    android:paddingHorizontal="20dp"
+                    android:paddingVertical="8dp"
+                    android:textColor="@android:color/white"
+                    android:textSize="48sp" />
+
+                <FrameLayout
+                    android:id="@+id/cartelLogoCaja"
+                    android:layout_width="150dp"
+                    android:layout_height="92dp"
+                    android:background="@drawable/fondo_logo"
+                    android:padding="12dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/cartelLogo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/cartelNom"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textColor="@android:color/white"
+                    android:textSize="40sp" />
+
+                <LinearLayout
+                    android:id="@+id/cartelDirecto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/fondo_directo"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.06"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:text="EN DIRECTO"
+                        android:textColor="@android:color/white"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:id="@+id/cartelInfo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:fontFamily="sans-serif"
+                        android:textColor="#B4BAC8"
+                        android:textSize="20sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/cartelHora"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:fontFamily="sans-serif-light"
+                android:textColor="@android:color/white"
+                android:textSize="40sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Pantalla de "sintonizando" con el logo: tapa el salto a Atresplayer/Mitele para que parezca un cambio de canal -->
+    <LinearLayout
+        android:id="@+id/transicion"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#05070D"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="300dp"
+            android:layout_height="180dp"
+            android:background="@drawable/fondo_logo"
+            android:padding="28dp">
+
+            <ImageView
+                android:id="@+id/transLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/transNum"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:textColor="#3D7BFF"
+                android:textSize="80sp" />
+        </FrameLayout>
+
         <TextView
+            android:id="@+id/transNombre"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="Canales"
-            android:textColor="#AAAAAA"
-            android:textSize="24sp" />
+            android:layout_marginTop="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@android:color/white"
+            android:textSize="40sp" />
+
+        <ProgressBar
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="28dp"
+            android:indeterminate="true"
+            android:indeterminateTint="#B4BAC8" />
+    </LinearLayout>
+
+    <!-- Mensajes (cargando, sin señal, falta una app...): tarjeta en el centro -->
+    <TextView
+        android:id="@+id/aviso"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="64dp"
+        android:background="@drawable/fondo_aviso"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:lineSpacingExtra="6dp"
+        android:maxWidth="760dp"
+        android:paddingHorizontal="44dp"
+        android:paddingVertical="30dp"
+        android:textColor="@android:color/white"
+        android:textSize="28sp"
+        android:visibility="gone" />
+
+    <!-- Lista de canales (OK o ☰): panel flotante a la derecha -->
+    <LinearLayout
+        android:id="@+id/lista"
+        android:layout_width="460dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:layout_marginVertical="28dp"
+        android:layout_marginEnd="28dp"
+        android:background="@drawable/fondo_cristal"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="22dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="Canales"
+                android:textColor="@android:color/white"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/listaHora"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-light"
+                android:textColor="#B4BAC8"
+                android:textSize="26sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/listaItems"
@@ -95,8 +250,8 @@
         android:id="@+id/mandoTactil"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="16dp"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="20dp"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:visibility="gone">

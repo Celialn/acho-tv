@@ -1,0 +1,69 @@
+[
+  {
+    "nombre": "La 1",
+    "url": "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8",
+    "logo": "https://i.ibb.co/MxJNPHsn/La-1.png"
+  },
+  {
+    "nombre": "La 2",
+    "url": "https://rtvelivestream.rtve.es/rtvesec/la2/la2_main.m3u8",
+    "logo": "https://i.ibb.co/rfsr9PSh/La-2.png"
+  },
+  {
+    "nombre": "Antena 3 Int.",
+    "url": "http://138.59.177.78:9999/play/a08q/index.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/8/83/Antena3Internacional2025.png"
+  },
+  {
+    "nombre": "Clan",
+    "url": "https://lge-lgla2.otteravision.com/lge/lgcla/lgcla.m3u8",
+    "logo": "https://i.ibb.co/vv3FC2Nv/clan.png"
+  },
+  {
+    "nombre": "Teledeporte",
+    "url": "https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8",
+    "logo": "https://i.ibb.co/0jxLdjnY/TDP.png"
+  },
+  {
+    "nombre": "Telemadrid",
+    "url": "https://live.telemadrid.cross-media.es/6389770581112/eu-central-1/6416060453001/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJob3N0IjoiajI5YjgyLmVncmVzcy5haGc3NmwiLCJhY2NvdW50X2lkIjoiNjQxNjA2MDQ1MzAwMSIsImVobiI6ImxpdmUudGVsZW1hZHJpZC5jcm9zcy1tZWRpYS5lcyIsImlzcyI6ImJsaXZlLXBsYXliYWNrLXNvdXJjZS1hcGkiLCJzdWIiOiJwYXRobWFwdG9rZW4iLCJhdWQiOlsiNjQxNjA2MDQ1MzAwMSJdLCJqdGkiOiI2Mzg5NzcwNTgxMTEyIn0.kqriAMUkHT6m0V6wkCHJum_EUyL4PAi1zJMKlfmYHEU/playlist-hls.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/TeleMadrid.svg/960px-TeleMadrid.svg.png"
+  },
+  {
+    "nombre": "Canal Sur",
+    "url": "https://dfk2a268yviz9.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ddiii1m6jt6of/CanalSurAndaluciaES.m3u8",
+    "logo": "https://i.imgur.com/lznnA4v.png"
+  },
+  {
+    "nombre": "TV3",
+    "url": "https://directes3-tv-cat.3catdirectes.cat/live-content/tv3-hls/master.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/TV3.svg/960px-TV3.svg.png"
+  },
+  {
+    "nombre": "Trece",
+    "url": "https://play.cdn.enetres.net/091DB7AFBD77442B9BA2F141DCC182F5021/live.smil/playlist.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Trece.svg/960px-Trece.svg.png"
+  },
+  {
+    "nombre": "DMAX",
+    "url": "http://90.163.85.113:8093/stream/51/index.m3u8",
+    "logo": "https://i.imgur.com/En2sLlW.png",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  {
+    "nombre": "Boing",
+    "url": "http://digisat.ddns.net:4022/udp/239.0.5.177:8208",
+    "logo": "https://i.imgur.com/nUYuCAP.png"
+  },
+  {
+    "nombre": "Real Madrid TV",
+    "url": "http://90.163.85.113:8093/stream/26/index.m3u8",
+    "logo": "https://i.imgur.com/5pMo7dL.png",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  {
+    "nombre": "Canal de prueba",
+    "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    "logo": ""
+  }
+]

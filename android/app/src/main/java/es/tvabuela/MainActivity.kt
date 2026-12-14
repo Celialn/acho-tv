@@ -1,7 +1,9 @@
 package es.tvabuela
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -144,6 +146,15 @@ class MainActivity : Activity() {
             return
         }
         val pkg = encontrada.activityInfo.packageName
+        // Primero, directo a la emisión del canal; si la app no entiende el enlace, se abre sin más
+        if (c.directo != null) {
+            val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
+            try {
+                startActivity(directo)
+                return
+            } catch (_: ActivityNotFoundException) {
+            }
+        }
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
         if (intent != null) startActivity(intent)
     }

@@ -35,6 +35,16 @@ ORDEN = [
     ("Antena 3 Int.", "m3u:Antena 3 Internacional"),
 ]
 
+# Enlace al directo dentro de la app oficial: asi se abre la emision, no la portada de la app.
+DIRECTOS = {
+    "Antena 3": "https://www.atresplayer.com/directos/antena3/",
+    "laSexta": "https://www.atresplayer.com/directos/lasexta/",
+    "Neox": "https://www.atresplayer.com/directos/neox/",
+    "Nova": "https://www.atresplayer.com/directos/nova/",
+    "Mega": "https://www.atresplayer.com/directos/mega/",
+    "Atreseries": "https://www.atresplayer.com/directos/atreseries/",
+}
+
 PRUEBA = {"nombre": "Canal de prueba", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "logo": ""}
 
 
@@ -66,7 +76,10 @@ def main():
     for nombre, origen in ORDEN:
         tipo, prefijo = origen.split(":", 1)
         if tipo == "app":
-            salida.append({"nombre": nombre, "app": prefijo})
+            canal = {"nombre": nombre, "app": prefijo}
+            if nombre in DIRECTOS:
+                canal["directo"] = DIRECTOS[nombre]
+            salida.append(canal)
             continue
         c = next((c for c in todos if c["titulo"].startswith(prefijo)), None)
         if c:

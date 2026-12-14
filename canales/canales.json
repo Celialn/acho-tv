@@ -11,7 +11,8 @@
   },
   {
     "nombre": "Antena 3",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/antena3/"
   },
   {
     "nombre": "Cuatro",
@@ -23,7 +24,8 @@
   },
   {
     "nombre": "laSexta",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/lasexta/"
   },
   {
     "nombre": "Clan",
@@ -37,19 +39,23 @@
   },
   {
     "nombre": "Neox",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/neox/"
   },
   {
     "nombre": "Nova",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/nova/"
   },
   {
     "nombre": "Mega",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/mega/"
   },
   {
     "nombre": "Atreseries",
-    "app": "Atresplayer"
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/atreseries/"
   },
   {
     "nombre": "Telemadrid",

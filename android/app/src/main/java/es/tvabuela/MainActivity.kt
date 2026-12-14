@@ -149,6 +149,7 @@ class MainActivity : Activity() {
             })
         }
         v<View>(R.id.transicion).visibility = View.GONE
+        Tiempo.actualizar { runOnUiThread { ponerTiempo() } }
 
         val zap = zapPendiente
         zapPendiente = null
@@ -233,6 +234,13 @@ class MainActivity : Activity() {
 
     private fun hora(): String = SimpleDateFormat("HH:mm", Locale("es", "ES")).format(Date())
 
+    /** Icono y grados de Murcia junto a la hora (vacío si aún no hay dato o no hay internet). */
+    private fun ponerTiempo() {
+        val t = Tiempo.actual?.toString() ?: ""
+        v<TextView>(R.id.cartelTiempo).text = t
+        v<TextView>(R.id.listaTiempo).text = t
+    }
+
     private fun mostrarCartel() {
         val c = canales[actual]
         val bmp = logo(c)
@@ -251,6 +259,7 @@ class MainActivity : Activity() {
         v<TextView>(R.id.cartelInfo).text = if (c.esApp) "en ${c.app}" else ""
         v<View>(R.id.cartelDirecto).visibility = View.VISIBLE
         v<TextView>(R.id.cartelHora).text = hora()
+        ponerTiempo()
         v<View>(R.id.cartel).visibility = View.VISIBLE
         handler.removeCallbacks(ocultarCartel)
         // En los canales de app el cartel se queda fijo, para que se sepa dónde se está
@@ -331,6 +340,7 @@ class MainActivity : Activity() {
 
     private fun pintarLista() {
         v<TextView>(R.id.listaHora).text = hora()
+        ponerTiempo()
         val cont = v<LinearLayout>(R.id.listaItems)
         cont.removeAllViews()
         val visibles = 6

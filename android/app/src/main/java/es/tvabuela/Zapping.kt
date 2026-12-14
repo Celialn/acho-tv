@@ -27,9 +27,13 @@ class Zapping : AccessibilityService() {
 
     private var paqueteDelante: String? = null
     private var pantallaDelante: String? = null
+    /** En el móvil (sin flechas) los botones de volumen hacen de ▲ / ▼ para poder probarlo. */
+    private var esMovil = false
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        esMovil = packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         // Se pide también aquí recibir el mando (algunos sistemas no lo toman solo del XML)
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
         Log.d(TAG, "Conectado, flags=${serviceInfo.flags}")
@@ -60,6 +64,8 @@ class Zapping : AccessibilityService() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> 1
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
             KeyEvent.KEYCODE_BACK -> 0
+            KeyEvent.KEYCODE_VOLUME_UP -> if (esMovil) 1 else return false
+            KeyEvent.KEYCODE_VOLUME_DOWN -> if (esMovil) -1 else return false
             else -> return false
         }
         val appOficial = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)

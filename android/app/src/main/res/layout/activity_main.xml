@@ -89,4 +89,21 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
     </LinearLayout>
+
+    <!-- Mando en pantalla: solo en móviles y tablets (en la tele se usa el mando de verdad) -->
+    <LinearLayout
+        android:id="@+id/mandoTactil"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="16dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView android:id="@+id/botonArriba" style="@style/BotonTactil" android:text="▲" />
+        <TextView android:id="@+id/botonOk" style="@style/BotonTactil" android:text="OK" />
+        <TextView android:id="@+id/botonAbajo" style="@style/BotonTactil" android:text="▼" />
+        <TextView android:id="@+id/botonLista" style="@style/BotonTactil" android:text="☰" />
+    </LinearLayout>
 </FrameLayout>

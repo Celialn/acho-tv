@@ -3,6 +3,7 @@ package es.tvabuela
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
@@ -61,6 +62,24 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         canales = Canal.leer(assets.open("canales.json").bufferedReader().readText())
+        prepararMandoTactil()
+    }
+
+    /** En móviles y tablets (pantalla táctil y sin ser tele) se enseñan botones que hacen de mando. */
+    private fun prepararMandoTactil() {
+        val pm = packageManager
+        val esTactil = pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
+            !pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        if (!esTactil) return
+        v<View>(R.id.mandoTactil).visibility = View.VISIBLE
+        mapOf(
+            R.id.botonArriba to KeyEvent.KEYCODE_DPAD_UP,
+            R.id.botonOk to KeyEvent.KEYCODE_DPAD_CENTER,
+            R.id.botonAbajo to KeyEvent.KEYCODE_DPAD_DOWN,
+            R.id.botonLista to KeyEvent.KEYCODE_MENU,
+        ).forEach { (id, tecla) ->
+            v<View>(id).setOnClickListener { onKeyDown(tecla, KeyEvent(KeyEvent.ACTION_DOWN, tecla)) }
+        }
     }
 
     override fun onStart() {

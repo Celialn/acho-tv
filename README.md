@@ -1,43 +1,96 @@
 # TV Abuela
 
-App muy sencilla para ver canales de TV gratuitos en un Fire TV Stick (Amazon) o Xiaomi TV Stick (Android TV).
+App muy sencilla para ver la tele en un **Fire TV Stick** (Amazon) o un **Xiaomi TV Stick** (Android TV).
+Se maneja igual que una tele de toda la vida:
 
-- Arranca directamente en el último canal visto.
-- **▲ / ▼** del mando cambian de canal, como en una tele de toda la vida.
-- **OK** abre la lista de canales; **Atrás** la cierra.
-- Letras grandes, número de canal siempre visible al cambiar.
-- Si un canal no funciona, lo dice claro y se puede pasar al siguiente.
+| Botón del mando | Qué hace |
+|---|---|
+| **▲ / ▼** (o CH+ / CH−) | Cambiar de canal |
+| **OK** | Abrir la lista de canales · en Antena 3, Nova, etc. abre su app oficial |
+| **Atrás** | Cerrar la lista (nunca saca de la app por accidente) |
+| **Menú** | Abrir la lista también desde los canales de app |
+| **Números** (si el mando los tiene) | Ir directo a un canal |
+
+- Arranca sola en el último canal visto.
+- Número y nombre del canal en letras grandes al cambiar.
+- Si un canal no funciona, lo dice claro y se pasa al siguiente con ▲▼.
+
+## Canales
+
+| Nº | Canal | Cómo se ve |
+|---|---|---|
+| 1, 2 | La 1, La 2 | Directo, gratis |
+| 3, 6, 9–12 | Antena 3, laSexta, Neox, Nova, Mega, Atreseries | Se abre la app **Atresplayer** |
+| 4, 5 | Cuatro, Telecinco | Se abre la app **Mitele** |
+| 7, 8, 13–20 | Clan, Teledeporte, Telemadrid, Canal Sur, TV3, Trece, DMAX, Boing, Real Madrid TV, Antena 3 Int. | Directo, gratis |
+
+Los canales de Atresmedia y Mediaset van cifrados y solo se pueden ver en sus apps oficiales.
+Hay que **instalar Atresplayer y Mitele en el stick e iniciar sesión una vez** (la cuenta gratuita
+permite ver los directos). Al pulsar OK en esos canales, TV Abuela abre la app; con *Atrás* se vuelve.
+
+Los canales directos salen de la lista pública de emisiones gratuitas de
+[iptv-org](https://github.com/iptv-org/iptv). Algunos (La 1, Teledeporte, TV3) solo funcionan desde España.
 
 ## Estructura
 
 | Carpeta | Qué hay |
 |---|---|
-| `simulador/` | Versión web para probar en el PC antes de comprar el aparato |
-| `herramientas/` | Script que genera `simulador/canales.json` desde la lista pública de iptv-org |
-| `android/` | (pendiente) App Android TV / Fire TV que genera el APK |
+| `canales/canales.json` | Lista de canales (la usan la app y el simulador) |
+| `android/` | App Android TV / Fire TV (Kotlin + Media3/ExoPlayer) |
+| `simulador/` | Versión web para probar en el PC |
+| `herramientas/generar_canales.py` | Regenera `canales.json` |
 
-## Probar el simulador
+## Compilar la APK
+
+Necesita Java 17+ y el SDK de Android (viene con Android Studio). En `android/local.properties`:
+`sdk.dir=C\:/Users/<tu usuario>/AppData/Local/Android/Sdk`
 
 ```powershell
-python -m http.server 8765 --directory simulador
+cd android; .\gradlew assembleDebug
 ```
 
-Abre http://localhost:8765 y usa el teclado (flechas, Intro, Esc, números) o el mando dibujado.
+La APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-> En el navegador algunos canales no cargan porque sus servidores no permiten reproducirlos desde
-> una web (CORS) o piden un User-Agent concreto. En la app Android eso no pasa.
+### Probarla en un emulador de Android TV
+
+En Android Studio: *Device Manager → + → TV → Television (1080p)* con una imagen **Android TV**. Con el emulador abierto:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+### Instalarla en el Fire TV Stick
+
+1. En el stick: *Configuración → Mi Fire TV → Opciones para desarrolladores → Depuración ADB: Sí*.
+2. Mira la IP en *Configuración → Mi Fire TV → Acerca de → Red*.
+3. Desde el PC (misma wifi):
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect <IP-del-stick>
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+En el Xiaomi TV Stick es igual (*Ajustes → Preferencias del dispositivo → Información → pulsar 7 veces en Compilación*
+para activar las opciones de desarrollador y la depuración USB/red).
+
+## Probar el simulador web
+
+```powershell
+python -m http.server 8765
+```
+
+Abre http://localhost:8765. Flechas = mando, Intro = OK, Esc = Atrás, L = lista, números.
+En el navegador algunos canales no cargan (restricciones de las webs); en la APK sí.
 
 ## Cambiar los canales
 
-Edita la lista `ORDEN` en `herramientas/generar_canales.py` y ejecuta:
+Edita `ORDEN` en `herramientas/generar_canales.py` y ejecuta:
 
 ```powershell
 python herramientas/generar_canales.py
 ```
 
-## Sobre los canales
-
-Solo se usan emisiones **gratuitas y públicas** recopiladas por [iptv-org](https://github.com/iptv-org/iptv).
-Canales como Telecinco, Cuatro o laSexta no emiten en abierto por internet; para esos hacen falta
-sus apps oficiales (Mitele, Atresplayer) o una antena TDT. Los marcados como *Geo-blocked* solo
-funcionan desde España.
+Después recompila la APK.

@@ -4,7 +4,7 @@
     {
       "name": "simulador",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "simulador"],
+      "runtimeArgs": ["-m", "http.server", "8765"],
       "port": 8765
     }
   ]

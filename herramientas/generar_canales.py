@@ -1,4 +1,4 @@
-"""Genera simulador/canales.json a partir de la lista publica de iptv-org.
+"""Genera canales/canales.json (lo usan la app Android y el simulador) a partir de la lista publica de iptv-org.
 
 Uso:  python herramientas/generar_canales.py [lista.m3u]
 (sin argumento descarga la lista de internet)
@@ -9,20 +9,30 @@ import json, re, sys, urllib.request, pathlib
 
 FUENTE = "https://iptv-org.github.io/iptv/countries/es.m3u"
 
-# (nombre que vera la abuela, texto con el que empieza el canal en la lista)
+# Orden de los canales, como en la tele de siempre.
+# ("Nombre", "m3u:<inicio del nombre en la lista>")  -> emision gratuita directa
+# ("Nombre", "app:<nombre de la app oficial>")       -> se abre la app oficial (hay que iniciar sesion una vez)
 ORDEN = [
-    ("La 1", "La 1 ("),
-    ("La 2", "La 2 ("),
-    ("Antena 3 Int.", "Antena 3 Internacional"),
-    ("Clan", "Clan"),
-    ("Teledeporte", "Teledeporte"),
-    ("Telemadrid", "Telemadrid HD"),
-    ("Canal Sur", "Canal Sur Andalucia"),
-    ("TV3", "TV3 (Spain)"),
-    ("Trece", "Trece"),
-    ("DMAX", "DMAX"),
-    ("Boing", "Boing"),
-    ("Real Madrid TV", "Real Madrid TV ("),
+    ("La 1", "m3u:La 1 ("),
+    ("La 2", "m3u:La 2 ("),
+    ("Antena 3", "app:Atresplayer"),
+    ("Cuatro", "app:Mitele"),
+    ("Telecinco", "app:Mitele"),
+    ("laSexta", "app:Atresplayer"),
+    ("Clan", "m3u:Clan"),
+    ("Teledeporte", "m3u:Teledeporte"),
+    ("Neox", "app:Atresplayer"),
+    ("Nova", "app:Atresplayer"),
+    ("Mega", "app:Atresplayer"),
+    ("Atreseries", "app:Atresplayer"),
+    ("Telemadrid", "m3u:Telemadrid HD"),
+    ("Canal Sur", "m3u:Canal Sur Andalucia"),
+    ("TV3", "m3u:TV3 (Spain)"),
+    ("Trece", "m3u:Trece"),
+    ("DMAX", "m3u:DMAX"),
+    ("Boing", "m3u:Boing"),
+    ("Real Madrid TV", "m3u:Real Madrid TV ("),
+    ("Antena 3 Int.", "m3u:Antena 3 Internacional"),
 ]
 
 PRUEBA = {"nombre": "Canal de prueba", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "logo": ""}
@@ -53,7 +63,11 @@ def main():
         texto = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
     todos = leer_m3u(texto)
     salida = []
-    for nombre, prefijo in ORDEN:
+    for nombre, origen in ORDEN:
+        tipo, prefijo = origen.split(":", 1)
+        if tipo == "app":
+            salida.append({"nombre": nombre, "app": prefijo})
+            continue
         c = next((c for c in todos if c["titulo"].startswith(prefijo)), None)
         if c:
             canal = {"nombre": nombre, "url": c["url"], "logo": c["logo"]}
@@ -63,7 +77,7 @@ def main():
         else:
             print("No encontrado:", nombre)
     salida.append(PRUEBA)
-    destino = pathlib.Path(__file__).resolve().parent.parent / "simulador" / "canales.json"
+    destino = pathlib.Path(__file__).resolve().parent.parent / "canales" / "canales.json"
     destino.write_text(json.dumps(salida, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(salida)} canales guardados en {destino}")
 

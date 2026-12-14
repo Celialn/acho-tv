@@ -101,7 +101,7 @@
   </div>
 </div>
 
-<div class="ayuda">Teclado: ▲▼ cambiar canal · OK/Intro lista · ◀▶ volumen · Esc atrás · números para ir a un canal · M silencio</div>
+<div class="ayuda">Teclado: ▲▼ cambiar canal · OK/Intro lista (L = lista en canales de app) · ◀▶ volumen · Esc atrás · números para ir a un canal · M silencio</div>
 
 <script>
 // ============================================================
@@ -144,6 +144,14 @@ function sintonizar(i) {
   localStorage.setItem("ultimoCanal", actual);
   const c = canales[actual];
   mostrarCartel(actual);
+  if (hls) { hls.destroy(); hls = null; }
+  clearTimeout(timers.carga);
+  if (c.app) {                       // Antena 3, Nova... se ven en su app oficial
+    video.removeAttribute("src"); video.load();
+    clearTimeout(timers.cartel);     // el cartel se queda fijo
+    aviso("Pulsa OK para ver " + c.nombre + " (se abre " + c.app + ")");
+    return;
+  }
   aviso("Cargando " + c.nombre + "…");
   // Si en 15 s no ha empezado, se avisa
   temporizar("carga", 15000, () => aviso("Este canal no funciona ahora. Pulsa ▲ o ▼ para cambiar."));
@@ -216,7 +224,11 @@ function tecla(k) {
   switch (k) {
     case "ArrowUp": case "PageUp":     sintonizar(actual + 1); break;
     case "ArrowDown": case "PageDown": sintonizar(actual - 1); break;
-    case "Enter":      abrirLista(); break;
+    case "Enter":
+      if (canales[actual].app) aviso("Aquí la tele abriría " + canales[actual].app + " (en el simulador no se puede)");
+      else abrirLista();
+      break;
+    case "l": case "L": case "ContextMenu": abrirLista(); break;
     case "ArrowRight": volumen(+0.1); break;
     case "ArrowLeft":  volumen(-0.1); break;
     case "m": case "M": volumen("mute"); break;
@@ -228,7 +240,7 @@ document.addEventListener("keydown", e => { tecla(e.key); e.preventDefault(); })
 document.querySelectorAll(".mando button").forEach(b => b.addEventListener("click", () => tecla(b.dataset.k)));
 
 // ---------- Arranque ----------
-fetch("canales.json").then(r => r.json()).then(lista => {
+fetch("../canales/canales.json").then(r => r.json()).then(lista => {
   canales = lista;
   const ultimo = parseInt(localStorage.getItem("ultimoCanal") || "0", 10);
   sintonizar(ultimo < canales.length ? ultimo : 0);

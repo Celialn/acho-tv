@@ -10,9 +10,20 @@
     "logo": "https://i.ibb.co/rfsr9PSh/La-2.png"
   },
   {
-    "nombre": "Antena 3 Int.",
-    "url": "http://138.59.177.78:9999/play/a08q/index.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/8/83/Antena3Internacional2025.png"
+    "nombre": "Antena 3",
+    "app": "Atresplayer"
+  },
+  {
+    "nombre": "Cuatro",
+    "app": "Mitele"
+  },
+  {
+    "nombre": "Telecinco",
+    "app": "Mitele"
+  },
+  {
+    "nombre": "laSexta",
+    "app": "Atresplayer"
   },
   {
     "nombre": "Clan",
@@ -23,6 +34,22 @@
     "nombre": "Teledeporte",
     "url": "https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8",
     "logo": "https://i.ibb.co/0jxLdjnY/TDP.png"
+  },
+  {
+    "nombre": "Neox",
+    "app": "Atresplayer"
+  },
+  {
+    "nombre": "Nova",
+    "app": "Atresplayer"
+  },
+  {
+    "nombre": "Mega",
+    "app": "Atresplayer"
+  },
+  {
+    "nombre": "Atreseries",
+    "app": "Atresplayer"
   },
   {
     "nombre": "Telemadrid",
@@ -60,6 +87,11 @@
     "url": "http://90.163.85.113:8093/stream/26/index.m3u8",
     "logo": "https://i.imgur.com/5pMo7dL.png",
     "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  {
+    "nombre": "Antena 3 Int.",
+    "url": "http://138.59.177.78:9999/play/a08q/index.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/8/83/Antena3Internacional2025.png"
   },
   {
     "nombre": "Canal de prueba",

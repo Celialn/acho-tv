@@ -174,9 +174,9 @@ Medido en un Fire TV Stick 4K Plus, con las apps ya abiertas:
 | Canales | Tiempo |
 |---|---|
 | Mediaset | 3-6 s |
-| Atresplayer, volviendo al mismo canal | 7-8 s |
+| Atresplayer, volviendo al mismo canal | 7-10 s |
 | Atresplayer, a otro canal | 10-12 s |
-| La primera vez tras un reinicio | 15-17 s |
+| Si la app oficial estaba cerrada (tras un reinicio o por falta de memoria) | 15-20 s |
 
 Estos tiempos pueden parecer altos, pero tienen un motivo: al elegir uno de estos canales, Acho TV abre por debajo la app
 oficial que le corresponde (Atresplayer o Mediaset Infinity), y hay que esperar a que cargue la emisión. Como

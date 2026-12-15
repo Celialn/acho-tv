@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -54,7 +55,7 @@ class Zapping : AccessibilityService() {
     private var abriendo: String? = null
     private var cargado: String? = null
     /** Si se intenta volver sin recargar y no sale bien, se manda este enlace normal. */
-    private var enlaceDeRespaldo: Intent? = null
+    private var enlaceDeRespaldo: Array<Intent>? = null
     private val usarRespaldo = Runnable { mandarRespaldo() }
     private val mirarSiVolvio = Runnable { if (!enReproductor()) mandarRespaldo() }
     private var apagadaDesde = 0L
@@ -65,6 +66,42 @@ class Zapping : AccessibilityService() {
     /** true tras pulsar Casa dos veces: se deja usar el menú hasta volver a Acho TV o apagar. */
     private var salidaPermitida = false
 
+    /** Cuándo se quedó sin señal el cable HDMI (0 = la tele está encendida). */
+    private var teleApagadaDesde = 0L
+    private var ultimaVuelta = 0L
+    private val mirarSiSigueSonando = Runnable { if (!cortina.puesta && !cortina.haySonido()) encender() }
+
+    /**
+     * El mando puede apagar solo la tele: el Fire TV sigue despierto y lo único que nota es que el
+     * cable HDMI se queda sin señal, y que la recupera al encenderla.
+     */
+    private val alEnchufarHdmi = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val ahora = SystemClock.elapsedRealtime()
+            if (intent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 1) == 0) {
+                if (teleApagadaDesde == 0L) teleApagadaDesde = ahora
+                return
+            }
+            val apagada = if (teleApagadaDesde == 0L) 0L else ahora - teleApagadaDesde
+            teleApagadaDesde = 0L
+            if (apagada < CORTE_HDMI_MS) return   // un parpadeo de la señal, no un apagado
+            Log.i(TAG, "Tele encendida tras ${apagada / 1000} s")
+            if (apagada > MAX_DORMIDA_MS) cargado = null
+            val viendoLaTele = paqueteDelante == packageName || paqueteDelante == appOficial()
+            // Si se quedó en un canal y sigue sonando, no hace falta volver a cargarlo
+            if (viendoLaTele) handler.postDelayed(mirarSiSigueSonando, 3_000) else encender()
+        }
+    }
+
+    /** "Encender la tele": se vuelve al último canal, aunque antes se hubiera salido al menú. */
+    private fun encender() {
+        salidaPermitida = false
+        val ahora = SystemClock.elapsedRealtime()
+        if (ahora - ultimaVuelta < 5_000) return   // ya se está volviendo
+        ultimaVuelta = ahora
+        volverALaTele(MainActivity.ZAP_REABRIR)
+    }
+
     private val alDespertar = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
@@ -74,8 +111,7 @@ class Zapping : AccessibilityService() {
             // Tras un buen rato dormida, la emisión puede haber caducado: se abre de nuevo
             if (SystemClock.elapsedRealtime() - apagadaDesde > MAX_DORMIDA_MS) cargado = null
             // El Fire TV no se apaga, se duerme: despertarlo es "encender la tele"
-            salidaPermitida = false
-            volverALaTele(MainActivity.ZAP_REABRIR)
+            encender()
         }
     }
 
@@ -88,9 +124,12 @@ class Zapping : AccessibilityService() {
             .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .map { it.activityInfo.packageName }
             .filter { it != "com.android.settings" && it != "com.amazon.tv.settings.v2" }.toSet()
-        if (!esMovil) registerReceiver(
-            alDespertar, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
-        )
+        if (!esMovil) {
+            registerReceiver(
+                alDespertar, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+            )
+            registerReceiver(alEnchufarHdmi, IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG))
+        }
         // Se pide también aquí recibir el mando (algunos sistemas no lo toman solo del XML)
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
         Log.i(TAG, "Conectado, flags=${serviceInfo.flags}")
@@ -123,7 +162,8 @@ class Zapping : AccessibilityService() {
         .getString(MainActivity.PREF_APP_OFICIAL, null)
 
     private fun enReproductor() = paqueteDelante != null && paqueteDelante == appOficial() &&
-        (pantallaDelante?.contains("player", ignoreCase = true) == true ||
+        // Solo el nombre de la pantalla: "player" también está en el paquete de Atresplayer
+        (pantallaDelante?.substringAfterLast('.')?.contains("player", ignoreCase = true) == true ||
             (paqueteDelante in APPS_DE_UNA_PANTALLA && pantallaDelante != null && enDirectoNuestro))
 
     /** true si la app oficial la abrimos nosotros en un canal (y no la persona desde el menú). */
@@ -156,7 +196,7 @@ class Zapping : AccessibilityService() {
     // ---------------------------------------------------------------- cortina
 
     /** Tapa la carga de la otra app. [respaldo]: enlace normal, por si volver sin recargar no sale bien. */
-    fun tapar(numero: Int, nombre: String, logo: Bitmap?, enlace: String, respaldo: Intent?) {
+    fun tapar(numero: Int, nombre: String, logo: Bitmap?, enlace: String, respaldo: Array<Intent>?) {
         destapar()
         // Pasar por Mediaset no cambia el canal en el que se quedó Atresplayer
         abriendo = if (appOficial() in APPS_DE_UNA_PANTALLA) null else enlace
@@ -181,7 +221,8 @@ class Zapping : AccessibilityService() {
         enlaceDeRespaldo = null
         if (!cortina.puesta) return
         Log.i(TAG, "No se pudo volver sin recargar: enlace normal")
-        runCatching { startActivity(enlace.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+        enlace.forEach { it.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION) }
+        runCatching { startActivities(enlace) }
     }
 
     fun destapar() {
@@ -193,7 +234,11 @@ class Zapping : AccessibilityService() {
 
     override fun onDestroy() {
         destapar()
-        if (!esMovil) runCatching { unregisterReceiver(alDespertar) }
+        handler.removeCallbacks(mirarSiSigueSonando)
+        if (!esMovil) {
+            runCatching { unregisterReceiver(alDespertar) }
+            runCatching { unregisterReceiver(alEnchufarHdmi) }
+        }
         if (activo === this) activo = null
         super.onDestroy()
     }
@@ -239,8 +284,9 @@ class Zapping : AccessibilityService() {
     companion object {
         private const val TAG = "Zapping"
         private const val DOBLE_CASA_MS = 4_000L
-        /** Volver sin recargar suena a los 6-8 s: si pasa de aquí, es que se ha atascado. */
-        private const val ESPERA_RESPALDO_MS = 9_500L
+        /** Volver sin recargar suena a los 6-10 s: si pasa de aquí, es que se ha atascado. */
+        private const val ESPERA_RESPALDO_MS = 12_000L
+        private const val CORTE_HDMI_MS = 3_000L
         private const val MAX_DORMIDA_MS = 30 * 60_000L
 
         /** Apps hechas en una sola pantalla: no se puede saber por su nombre si están en el reproductor. */

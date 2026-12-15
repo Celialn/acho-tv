@@ -7,8 +7,10 @@ import android.media.AudioManager
 import android.os.Build
 
 /**
- * Solo debe sonar un canal a la vez. Atresplayer y Mediaset siguen abiertas por detrás para volver antes
- * a ellas, así que hay que quitarles el sonido al cambiar de canal o al salir al menú: si no, se oirían debajo.
+ * Solo debe sonar un canal a la vez. Mediaset sigue sonando por detrás aunque ya no se vea, así que hay que
+ * quitarle el sonido al cambiar de canal o al salir al menú.
+ *
+ * Atresplayer se para sola. Al cambiar de canal no hay que pedírselo: se quedaría en pausa también al volver.
  */
 object Sonido {
     private var peticion: AudioFocusRequest? = null

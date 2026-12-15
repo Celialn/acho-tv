@@ -114,7 +114,7 @@ class Cortina(
         handler.postAtTime(fin, if (ms > 0) minOf(SystemClock.uptimeMillis() + ms, limite) else limite)
     }
 
-    private fun haySonido() = Build.VERSION.SDK_INT >= 26 &&
+    fun haySonido() = Build.VERSION.SDK_INT >= 26 &&
         audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA }
 
     private companion object {

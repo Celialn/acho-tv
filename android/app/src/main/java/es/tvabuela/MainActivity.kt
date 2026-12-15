@@ -218,7 +218,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(noCarga)
         handler.removeCallbacks(abrirApp)
         ocultarTransicion()
-        Sonido.callarALosDemas(this)
+        if (prefs.getString(PREF_APP_OFICIAL, null) in Zapping.APPS_DE_UNA_PANTALLA) Sonido.callarALosDemas(this)
         val p = player ?: return
         p.stop()
         p.clearMediaItems()
@@ -330,10 +330,16 @@ class MainActivity : Activity() {
             val zapping = Zapping.activo
             // Si Atresplayer sigue abierta en este mismo canal, basta con traerla delante: tarda la
             // mitad y no repite los anuncios. Si algo no cuadra, Zapping manda el enlace normal.
-            val volver = if (pkg !in Zapping.APPS_DE_UNA_PANTALLA && zapping?.sigueAbierto(c.directo) == true)
-                packageManager.getLeanbackLaunchIntentForPackage(pkg) else null
-            zapping?.tapar(actual + 1, c.nombre, logo(c), c.directo, if (volver != null) directo else null)
-            if (saltarA(volver ?: directo)) return
+            val portada = if (pkg in Zapping.APPS_DE_UNA_PANTALLA) null
+                else packageManager.getLeanbackLaunchIntentForPackage(pkg)
+            // Se abre como si se hubiera entrado por su icono y, encima, el canal. Así Android reconoce luego
+            // el icono como "esa misma ventana" y la trae delante con el canal puesto, no con la portada.
+            val desdeCero = if (portada == null) arrayOf(directo) else arrayOf(
+                Intent(portada).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK), directo
+            )
+            val volver = if (portada != null && zapping?.sigueAbierto(c.directo) == true) arrayOf(portada) else null
+            zapping?.tapar(actual + 1, c.nombre, logo(c), c.directo, if (volver != null) desdeCero else null)
+            if (saltarA(*(volver ?: desdeCero))) return
             zapping?.destapar()
         }
         val pm = packageManager
@@ -342,8 +348,9 @@ class MainActivity : Activity() {
     }
 
     /** Abre la otra app sin animación, para que parezca un cambio de canal y no un salto. */
-    private fun saltarA(intent: Intent): Boolean = try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+    private fun saltarA(vararg intents: Intent): Boolean = try {
+        intents.forEach { it.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION) }
+        startActivities(intents)
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
         enAppOficial = true

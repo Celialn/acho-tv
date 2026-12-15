@@ -18,12 +18,8 @@ Pero la pantalla funciona perfectamente, y tirar una tele que funciona es pecado
 llenar la casa de cables, le enchufamos un Fire TV Stick: los canales llegan por la wifi y la tele vieja no se entera
 de que la han modernizado.
 
-Quedaba un problema. Mi abuela quiere ver Nova y Antena 3. Ya está. Ese es el documento de requisitos completo.
-El Fire TV, en cambio, le propone un menú con 400 carteles, tres perfiles, una app distinta
-para cada cadena y un botón que te saca de todo sin querer. Para ver la novela hay que saber en qué *app*
-vive el canal, y eso no es ver la tele: es hacer oposiciones.
-
-Así que esta app hace lo que hacía la tele de siempre:
+El menú del Fire TV tiene muchas opciones y cada cadena va en una app distinta. Acho TV lo sustituye por una interfaz
+sencilla, pensada para personas con un perfil como el de mi abuela, que solo quieren encender la tele y cambiar de canal:
 
 - 🔌 La enciendes y **sale el último canal que estabas viendo**.
 - 🔼 Flecha arriba, siguiente canal. 🔽 Flecha abajo, el anterior.
@@ -39,7 +35,7 @@ Así que esta app hace lo que hacía la tele de siempre:
 | **☰** | Abrir la lista de canales |
 | **OK** | Abrir la lista. En un canal de Atresplayer o Mediaset parado, vuelve a ponerlo |
 | **Atrás** | Cerrar la lista. No saca de la app, por mucho que se insista |
-| **Casa** | Una vez: vuelve a la tele. Dos veces seguidas: sale al menú (modo nieta) |
+| **Casa** | Una vez: vuelve a la tele. Dos veces seguidas: sale al menú del Fire TV |
 | **Números**, si el mando los tiene | Ir directo a un canal |
 
 ## ¿Qué necesito?
@@ -67,7 +63,7 @@ Si es **Vega OS**, no pierdas la tarde. Los modelos nuevos se parecen mucho entr
 
 Versiones de Fire OS y su Android: [documentación de Amazon](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
 
-## Instalación (la hace la nieta, no la abuela)
+## Instalación
 
 El ordenador tiene que estar en la misma wifi que el Fire TV y tener [Android Studio](https://developer.android.com/studio)
 instalado y abierto al menos una vez, para que descargue el SDK.

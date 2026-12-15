@@ -176,6 +176,13 @@ Medido en un Fire TV Stick 4K Plus, con las apps ya abiertas:
 | Atresplayer, a otro canal | 10-12 s |
 | La primera vez tras un reinicio | 15-17 s |
 
+Estos tiempos pueden parecer altos, pero tienen un motivo: al elegir uno de estos canales, Acho TV abre por debajo la app
+oficial que le corresponde (Atresplayer o Mediaset Infinity), y hay que esperar a que cargue la emisión. Como
+esos canales van cifrados y solo se pueden ver en su app oficial, no hay otra forma de hacerlo. Mientras tanto, se
+muestra el logo del canal.
+
+Los canales que se ven dentro de Acho TV, como La 1 o La 2, no tienen esa espera porque no abren ninguna otra app.
+
 ## Cómo funciona por dentro
 
 Atresmedia y Mediaset solo se pueden ver en sus apps oficiales. Acho TV **no se salta nada**: las abre en el

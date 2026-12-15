@@ -7,19 +7,15 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -64,7 +60,7 @@ class MainActivity : Activity() {
     private var zapPendiente: Int? = null
 
     private val logos = ConcurrentHashMap<String, Bitmap>()
-    private val paquetes = HashMap<String, String?>()   // "Atresplayer" -> com.a3.sgt (o null si falta)
+    private val paquetes = HashMap<String, String?>()   // "Atresplayer" -> com.antena3.atresplayer.tv (o null si falta)
 
     private val handler = Handler(Looper.getMainLooper())
     private val ocultarCartel = Runnable { v<View>(R.id.cartel).visibility = View.GONE }
@@ -133,7 +129,7 @@ class MainActivity : Activity() {
         // Ir a un canal concreto por ADB: am start -n es.tvabuela/.MainActivity --ei canal 7
         val canal = i?.getIntExtra(EXTRA_CANAL, 0) ?: 0
         if (canal in 1..canales.size) {
-            prefs.edit().putInt("ultimoCanal", canal - 1).apply()
+            prefs.edit().putInt(PREF_ULTIMO_CANAL, canal - 1).apply()
             return ZAP_REABRIR
         }
         return if (i?.hasExtra(EXTRA_ZAP) == true) i.getIntExtra(EXTRA_ZAP, 0) else null
@@ -157,7 +153,7 @@ class MainActivity : Activity() {
                 }
             })
         }
-        v<View>(R.id.transicion).visibility = View.GONE
+        ocultarTransicion()
         Tiempo.actualizar { runOnUiThread { ponerTiempo() } }
 
         val zap = zapPendiente
@@ -177,7 +173,7 @@ class MainActivity : Activity() {
         Zapping.activo?.destapar()
     }
 
-    private fun ultimoCanal(): Int = prefs.getInt("ultimoCanal", 0).let { if (it in canales.indices) it else 0 }
+    private fun ultimoCanal(): Int = prefs.getInt(PREF_ULTIMO_CANAL, 0).let { if (it in canales.indices) it else 0 }
 
     /** Viene de Atresplayer: ▲ / ▼ cambian de canal; Atrás (0) se queda en el mismo sin reabrirlo. */
     private fun aplicarZap(zap: Int) {
@@ -209,12 +205,12 @@ class MainActivity : Activity() {
     /** [pasando]: se llega con las flechas, así que se espera un poco por si se sigue pasando de canal. */
     private fun sintonizar(i: Int, abrirSola: Boolean = true, pasando: Boolean = false) {
         actual = (i + canales.size) % canales.size
-        prefs.edit().putInt("ultimoCanal", actual).apply()
+        prefs.edit().putInt(PREF_ULTIMO_CANAL, actual).apply()
         val c = canales[actual]
         mostrarCartel()
         handler.removeCallbacks(noCarga)
         handler.removeCallbacks(abrirApp)
-        v<View>(R.id.transicion).visibility = View.GONE
+        ocultarTransicion()
         val p = player ?: return
         p.stop()
         p.clearMediaItems()
@@ -245,20 +241,16 @@ class MainActivity : Activity() {
     }
 
     private fun mostrarTransicion(c: Canal) {
-        val bmp = logo(c)
-        v<ImageView>(R.id.transLogo).apply {
-            setImageBitmap(bmp)
-            visibility = if (bmp != null) View.VISIBLE else View.GONE
-        }
-        v<TextView>(R.id.transNum).apply {
-            text = (actual + 1).toString()
-            visibility = if (bmp != null) View.GONE else View.VISIBLE
-        }
-        v<TextView>(R.id.transNombre).text = c.nombre
-        v<View>(R.id.transicion).visibility = View.VISIBLE
+        val vista = v<View>(R.id.transicion)
+        rellenarTransicion(vista, actual + 1, c.nombre, logo(c))
+        vista.visibility = View.VISIBLE
     }
 
-    private fun hora(): String = SimpleDateFormat("HH:mm", Locale("es", "ES")).format(Date())
+    private fun ocultarTransicion() {
+        v<View>(R.id.transicion).visibility = View.GONE
+    }
+
+    private fun hora(): String = SimpleDateFormat("HH:mm", Locale.forLanguageTag("es-ES")).format(Date())
 
     /** Icono y grados de Murcia junto a la hora (vacío si aún no hay dato o no hay internet). */
     private fun ponerTiempo() {
@@ -298,7 +290,7 @@ class MainActivity : Activity() {
         t.visibility = if (texto == null) View.GONE else View.VISIBLE
     }
 
-    /** Paquete de la app oficial ("Atresplayer" -> com.a3.sgt), buscado una vez y guardado. */
+    /** Paquete de la app oficial ("Atresplayer" -> com.antena3.atresplayer.tv), buscado una vez y guardado. */
     private fun paqueteDe(nombreApp: String): String? = paquetes.getOrPut(nombreApp) {
         val pm = packageManager
         listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER).asSequence()
@@ -315,10 +307,12 @@ class MainActivity : Activity() {
         val pkg = paqueteDe(nombreApp)
         if (pkg == null) {
             paquetes.remove(nombreApp)   // por si la instalan luego
-            v<View>(R.id.transicion).visibility = View.GONE
+            ocultarTransicion()
             aviso("Falta instalar la app $nombreApp.\nPide ayuda para instalarla desde la tienda.")
             return
         }
+        // El servicio Zapping usa esto para saber en qué app tiene que vigilar las flechas
+        prefs.edit().putString(PREF_APP_OFICIAL, pkg).apply()
         // Primero, directo a la emisión del canal; si la app no entiende el enlace, se abre sin más
         if (c.directo != null) {
             val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
@@ -326,24 +320,21 @@ class MainActivity : Activity() {
             if (pkg in Zapping.APPS_DE_UNA_PANTALLA) directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             // Tapa la carga de la otra app con nuestra pantalla hasta que empiece la emisión
             val zapping = Zapping.activo
-            prefs.edit().putString(PREF_APP_OFICIAL, pkg).apply()
             // Si Atresplayer sigue abierta en este mismo canal, basta con traerla delante: tarda la
             // mitad y no repite los anuncios. Si algo no cuadra, Zapping manda el enlace normal.
             val volver = if (pkg !in Zapping.APPS_DE_UNA_PANTALLA && zapping?.sigueAbierto(c.directo) == true)
                 packageManager.getLeanbackLaunchIntentForPackage(pkg) else null
             zapping?.tapar(actual + 1, c.nombre, logo(c), c.directo, if (volver != null) directo else null)
-            if (saltarA(volver ?: directo, pkg)) return
-            Zapping.activo?.destapar()
+            if (saltarA(volver ?: directo)) return
+            zapping?.destapar()
         }
         val pm = packageManager
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
-        if (intent != null) saltarA(intent, pkg)
+        if (intent != null) saltarA(intent)
     }
 
     /** Abre la otra app sin animación, para que parezca un cambio de canal y no un salto. */
-    private fun saltarA(intent: Intent, pkg: String): Boolean = try {
-        // El servicio Zapping usa esto para saber en qué app tiene que vigilar las flechas
-        prefs.edit().putString(PREF_APP_OFICIAL, pkg).apply()
+    private fun saltarA(intent: Intent): Boolean = try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
@@ -357,7 +348,7 @@ class MainActivity : Activity() {
 
     private fun abrirLista() {
         handler.removeCallbacks(abrirApp)
-        v<View>(R.id.transicion).visibility = View.GONE
+        ocultarTransicion()
         listaAbierta = true
         selLista = actual
         pintarLista()
@@ -387,61 +378,7 @@ class MainActivity : Activity() {
         v<TextView>(R.id.listaHora).text = hora()
         ponerTiempo()
         val cont = v<LinearLayout>(R.id.listaItems)
-        cont.removeAllViews()
-        val visibles = 6
-        val desde = (selLista - visibles / 2).coerceAtMost(canales.size - visibles).coerceAtLeast(0)
-        val dp = resources.displayMetrics.density
-        val medio = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        for (idx in desde until minOf(desde + visibles, canales.size)) {
-            val sel = idx == selLista
-            val c = canales[idx]
-            val fila = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding((14 * dp).toInt(), (10 * dp).toInt(), (16 * dp).toInt(), (10 * dp).toInt())
-                if (sel) setBackgroundResource(R.drawable.fondo_fila_sel)
-            }
-            fila.addView(TextView(this).apply {
-                text = (idx + 1).toString()
-                textSize = 22f
-                minWidth = (44 * dp).toInt()
-                typeface = medio
-                setTextColor(if (sel) Color.parseColor("#5A6070") else Color.parseColor("#8A90A0"))
-            })
-            // Logo pequeño en su tarjeta blanca (o hueco del mismo tamaño, para que todo quede alineado)
-            fila.addView(FrameLayout(this).apply {
-                val bmp = logo(c)
-                if (bmp != null) {
-                    setBackgroundResource(R.drawable.fondo_logo)
-                    setPadding((6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt())
-                    addView(ImageView(this@MainActivity).apply {
-                        setImageBitmap(bmp)
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                    })
-                }
-                layoutParams = LinearLayout.LayoutParams((64 * dp).toInt(), (40 * dp).toInt())
-                    .apply { marginEnd = (16 * dp).toInt() }
-            })
-            fila.addView(TextView(this).apply {
-                text = c.nombre
-                textSize = 26f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                typeface = medio
-                setTextColor(if (sel) Color.parseColor("#14161C") else Color.WHITE)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            if (idx == actual) {
-                // Punto rojo: el canal que se está viendo ahora
-                fila.addView(View(this).apply {
-                    setBackgroundResource(R.drawable.punto_directo)
-                    layoutParams = LinearLayout.LayoutParams((14 * dp).toInt(), (14 * dp).toInt())
-                })
-            }
-            cont.addView(fila, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = (4 * dp).toInt() })
-        }
+        pintarFilas(cont, canales, selLista, actual, ::logo)
     }
 
     // ---------------------------------------------------------------- mando
@@ -451,7 +388,7 @@ class MainActivity : Activity() {
         if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
             numeroTecleado += (keyCode - KeyEvent.KEYCODE_0).toString()
             handler.removeCallbacks(abrirApp)
-            v<View>(R.id.transicion).visibility = View.GONE
+            ocultarTransicion()
             v<View>(R.id.cartelLogoCaja).visibility = View.GONE
             v<TextView>(R.id.cartelNum).apply { text = "$numeroTecleado-"; visibility = View.VISIBLE }
             v<TextView>(R.id.cartelNom).text = ""
@@ -519,6 +456,7 @@ class MainActivity : Activity() {
     companion object {
         const val PREFS = "tv"
         const val PREF_APP_OFICIAL = "appOficial"
+        private const val PREF_ULTIMO_CANAL = "ultimoCanal"
         const val EXTRA_ZAP = "zap"
         const val EXTRA_CANAL = "canal"
         /** Valor de [EXTRA_ZAP]: volver a poner el último canal (al encender la tele o al pulsar Casa). */

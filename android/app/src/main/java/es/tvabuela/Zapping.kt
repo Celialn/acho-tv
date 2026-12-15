@@ -9,23 +9,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
-import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.AudioPlaybackConfiguration
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import android.view.ContextThemeWrapper
 import android.view.KeyEvent
-import android.view.LayoutInflater
-import android.view.View
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 
 /**
@@ -36,8 +25,7 @@ import android.widget.Toast
  * Solo actúa en la app oficial que abrió TV Abuela y solo en su reproductor: en los menús de
  * esa app las flechas siguen funcionando con normalidad.
  *
- * También pone la "cortina": nuestra pantalla de sintonizando por encima de la otra app mientras
- * carga, hasta que empieza a sonar la emisión.
+ * También decide cuándo poner y quitar la [Cortina] que tapa la carga de la otra app.
  *
  * Y hace que la tele esté siempre en TV Abuela: al despertar el aparato se abre sola, y el botón
  * Casa no saca de ella salvo que se pulse dos veces seguidas.
@@ -56,15 +44,11 @@ class Zapping : AccessibilityService() {
     private var esMovil = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val quitarCortina = Runnable {
+    private val cortina = Cortina(this, handler, ::enReproductor) { seVe ->
         // Solo cuenta como cargado si de verdad está sonando en el reproductor
-        if (abriendo != null && enReproductor() && hayVideoSonando()) cargado = abriendo
+        if (seVe && abriendo != null) cargado = abriendo
         destapar()
     }
-    private var cortina: View? = null
-    /** Al cambiar de canal dentro de la misma app, el anterior sigue sonando un momento: no cuenta. */
-    private var suenaElAnterior = false
-    private var limiteCortina = 0L
 
     /** Enlace que se está abriendo, y el último que llegó a verse (la otra app sigue en él por detrás). */
     private var abriendo: String? = null
@@ -74,7 +58,6 @@ class Zapping : AccessibilityService() {
     private val usarRespaldo = Runnable { mandarRespaldo() }
     private val mirarSiVolvio = Runnable { if (!enReproductor()) mandarRespaldo() }
     private var apagadaDesde = 0L
-    private var vigilaSonido: AudioManager.AudioPlaybackCallback? = null
 
     /** Menús de inicio del aparato (el de Amazon o el de Android TV). */
     private var menusDeInicio = emptySet<String>()
@@ -130,10 +113,10 @@ class Zapping : AccessibilityService() {
             cargado = null
             mandarRespaldo()
         }
-        if (cortina == null) return
+        if (!cortina.puesta) return
         // Si hay algo que la persona tiene que ver (inicio de sesión, cookies, menú del aparato), fuera cortina
         val hayQueVerlo = listOf("notice", "login", "consent").any { cls.contains(it, ignoreCase = true) }
-        if (hayQueVerlo || (pkg != packageName && pkg != appOficial())) destapar() else comprobarSonido()
+        if (hayQueVerlo || (pkg != packageName && pkg != appOficial())) destapar() else cortina.comprobar()
     }
 
     private fun appOficial(): String? = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
@@ -171,7 +154,7 @@ class Zapping : AccessibilityService() {
 
     // ---------------------------------------------------------------- cortina
 
-    /** Pone la pantalla de sintonizando encima de todo. No coge el foco: la otra app carga debajo. */
+    /** Tapa la carga de la otra app. [respaldo]: enlace normal, por si volver sin recargar no sale bien. */
     fun tapar(numero: Int, nombre: String, logo: Bitmap?, enlace: String, respaldo: Intent?) {
         destapar()
         // Pasar por Mediaset no cambia el canal en el que se quedó Atresplayer
@@ -184,37 +167,7 @@ class Zapping : AccessibilityService() {
         }
         pantallaDelante = null
         enDirectoNuestro = true
-        val vista = LayoutInflater.from(ContextThemeWrapper(this, R.style.Tema)).inflate(R.layout.transicion, null)
-        vista.findViewById<ImageView>(R.id.transLogo).setImageBitmap(logo)
-        vista.findViewById<TextView>(R.id.transNum).apply {
-            text = numero.toString()
-            visibility = if (logo != null) View.GONE else View.VISIBLE
-        }
-        vista.findViewById<TextView>(R.id.transNombre).text = nombre
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE,
-        )
-        try {
-            getSystemService(WindowManager::class.java).addView(vista, params)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "No se pudo poner la cortina", e)   // se ve la carga de la otra app, nada más
-            return
-        }
-        cortina = vista
-        suenaElAnterior = hayVideoSonando()
-        Log.i(TAG, "Cortina puesta: $nombre")
-        // Pase lo que pase se quita sola: nunca debe dejar la tele tapada
-        limiteCortina = SystemClock.uptimeMillis() + if (Build.VERSION.SDK_INT >= 26) 25_000L else 8_000L
-        programarFin(0)
-        if (Build.VERSION.SDK_INT >= 26) {
-            vigilaSonido = object : AudioManager.AudioPlaybackCallback() {
-                override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = comprobarSonido()
-            }.also { getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(it, handler) }
-        }
+        cortina.poner(numero, nombre, logo)
     }
 
     /** true si la otra app se quedó por detrás en ese canal, ya cargado. */
@@ -225,46 +178,16 @@ class Zapping : AccessibilityService() {
         handler.removeCallbacks(usarRespaldo)
         val enlace = enlaceDeRespaldo ?: return
         enlaceDeRespaldo = null
-        if (cortina == null) return
+        if (!cortina.puesta) return
         Log.i(TAG, "No se pudo volver sin recargar: enlace normal")
         runCatching { startActivity(enlace.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
     }
 
-    /** La emisión ha empezado cuando el reproductor está delante y ya suena. */
-    private fun comprobarSonido() {
-        if (Build.VERSION.SDK_INT < 26 || cortina == null) return
-        if (!hayVideoSonando()) {
-            suenaElAnterior = false
-            programarFin(0)   // se ha callado: era un resto del canal anterior, se sigue esperando
-            return
-        }
-        if (suenaElAnterior || !enReproductor()) return
-        programarFin(700)   // tiene que seguir sonando un momento: así ya hay imagen y es el canal nuevo
-    }
-
-    /** Quita la cortina dentro de [ms] (0 = solo al agotarse el tiempo máximo). */
-    private fun programarFin(ms: Long) {
-        handler.removeCallbacks(quitarCortina)
-        val ahora = SystemClock.uptimeMillis()
-        handler.postAtTime(quitarCortina, if (ms > 0) minOf(ahora + ms, limiteCortina) else limiteCortina)
-    }
-
-    private fun hayVideoSonando() = Build.VERSION.SDK_INT >= 26 &&
-        getSystemService(AudioManager::class.java).activePlaybackConfigurations
-            .any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA }
-
     fun destapar() {
-        handler.removeCallbacks(quitarCortina)
         handler.removeCallbacks(mirarSiVolvio)
         handler.removeCallbacks(usarRespaldo)
         enlaceDeRespaldo = null
-        vigilaSonido?.let {
-            if (Build.VERSION.SDK_INT >= 26) getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(it)
-        }
-        vigilaSonido = null
-        cortina?.let { getSystemService(WindowManager::class.java).removeViewImmediate(it) }
-        if (cortina != null) Log.i(TAG, "Cortina quitada")
-        cortina = null
+        cortina.quitar()
     }
 
     override fun onDestroy() {
@@ -284,7 +207,6 @@ class Zapping : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) Log.i(TAG, "Llega tecla ${event.keyCode}")
         val zap = when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> 1
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
@@ -294,10 +216,10 @@ class Zapping : AccessibilityService() {
             KeyEvent.KEYCODE_VOLUME_DOWN -> if (esMovil) -1 else return false
             // Con la cortina puesta no se ve la otra app: que OK y los lados no toquen nada a ciegas
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> return cortina != null
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> return cortina.puesta
             else -> return false
         }
-        val enDirecto = cortina != null || enReproductor()
+        val enDirecto = cortina.puesta || enReproductor()
         if (event.action == KeyEvent.ACTION_DOWN) {
             Log.i(TAG, "Tecla ${event.keyCode}: delante=$paqueteDelante/$pantallaDelante -> ${if (enDirecto) "cambio" else "nada"}")
         }

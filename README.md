@@ -1,111 +1,160 @@
-# TV Abuela
+# 📺 TV Abuela
 
-App muy sencilla para ver la tele en un **Fire TV Stick** (Amazon) o un **Xiaomi TV Stick** (Android TV).
-Se maneja igual que una tele de toda la vida:
+**Una app para que un Fire TV Stick se comporte como una tele. Solo como una tele. Nada más que una tele.**
 
-| Botón del mando | Qué hace |
+Hecho en Murcia, con cariño y con un número poco razonable de pruebas viendo Nova.
+
+![Lista de canales de TV Abuela](docs/lista.png)
+
+## Por qué existe esto
+
+Mi abuela quiere ver Nova y Antena 3. Ya está. Ese es el documento de requisitos completo.
+
+La tecnología moderna le propone, en cambio, un menú con 400 carteles, tres perfiles, una app distinta
+para cada cadena y un botón que te saca de todo sin querer. Para ver la novela hay que saber en qué *app*
+vive el canal, y eso no es ver la tele: es hacer oposiciones.
+
+Así que esta app hace lo que hacía la tele de siempre:
+
+- 🔌 La enciendes y **sale el último canal que estabas viendo**.
+- 🔼 Flecha arriba, siguiente canal. 🔽 Flecha abajo, el anterior.
+- 🏠 Si pulsa Casa sin querer, **vuelve sola** a la tele. Para salir de verdad hay que pulsarla dos veces.
+- 🔢 Número y nombre del canal en letras de las que se leen sin buscar las gafas.
+- 🌤️ La hora y el tiempo que hace en Murcia. Spoiler: sol.
+
+## El mando
+
+| Botón | Qué hace |
 |---|---|
 | **▲ / ▼** (o CH+ / CH−) | Cambiar de canal |
-| **OK** | Abrir la lista de canales · en Antena 3, Nova, etc. abre su app oficial |
-| **Atrás** | Cerrar la lista (nunca saca de la app por accidente) |
-| **Menú (☰)** | Abrir la lista, también mientras se ve Atresplayer o Mediaset |
-| **Números** (si el mando los tiene) | Ir directo a un canal |
+| **☰** | Abrir la lista de canales |
+| **OK** | Abrir la lista. En un canal de Atresplayer o Mediaset parado, vuelve a ponerlo |
+| **Atrás** | Cerrar la lista. No saca de la app, por mucho que se insista |
+| **Casa** | Una vez: vuelve a la tele. Dos veces seguidas: sale al menú (modo nieta) |
+| **Números**, si el mando los tiene | Ir directo a un canal |
 
-- Arranca sola en el último canal visto.
-- Número y nombre del canal en letras grandes al cambiar.
-- Si un canal no funciona, lo dice claro y se pasa al siguiente con ▲▼.
+## ¿Funciona en mi Fire TV?
 
-## Canales
-
-| Nº | Canal | Cómo se ve |
-|---|---|---|
-| 1, 2 | La 1, La 2 | Directo, gratis |
-| 3, 6, 7, 8, 12, 13 | Antena 3, laSexta, Nova, Neox, Mega, Atreseries | Se abre la app **Atresplayer** |
-| 4, 5, 9, 10, 11, 14, 16 | Cuatro, Telecinco, FDF, Divinity, Energy, Be Mad, Boing | Se abre la app **Mediaset Infinity** (antes Mitele) |
-| 15, 17–26 | Clan, Teledeporte, 24 Horas, Trece, DMAX, Squirrel, Real Madrid TV, Telemadrid, Canal Sur, TV3, Antena 3 Int. | Directo, gratis |
-
-Los canales de Atresmedia y Mediaset van cifrados y solo se pueden ver en sus apps oficiales.
-Hay que **instalar Atresplayer y Mitele en el stick e iniciar sesión una vez** (la cuenta gratuita
-permite ver los directos). Al pulsar OK en esos canales, TV Abuela abre la app; con *Atrás* se vuelve.
-
-Los canales directos salen de la lista pública de emisiones gratuitas de
-[iptv-org](https://github.com/iptv-org/iptv). Algunos (La 1, Teledeporte, TV3) solo funcionan desde España.
-
-## Estructura
-
-| Carpeta | Qué hay |
+| Aparato | ¿Funciona? |
 |---|---|
-| `canales/canales.json` | Lista de canales (la usan la app y el simulador) |
-| `android/` | App Android TV / Fire TV (Kotlin + Media3/ExoPlayer) |
-| `simulador/` | Versión web para probar en el PC |
-| `herramientas/generar_canales.py` | Regenera `canales.json` |
+| **Fire TV Stick 4K Plus** (Fire OS 8) | ✅ Probado de verdad |
+| Otros Fire TV con **Fire OS 8 o 7** | 🟡 Debería, pero no lo he probado |
+| Fire TV con **Fire OS 6** | 🟡 Quizá. La pantalla que tapa las cargas se quita a los 8 segundos, a ojo |
+| Fire TV con **Fire OS 5** | ❌ Demasiado antiguo (hace falta Android 6 o superior) |
+| Fire TV con **Vega OS**, como el **Stick 4K Select** | ❌ No usa Android, así que no admite esta app |
+| Xiaomi TV Stick y otros Android TV | 🟡 Debería, pero no lo he probado |
 
-## Compilar la APK
+**Míralo antes de comprar o instalar:** *Configuración → Mi Fire TV → Acerca de*. Si pone **Fire OS**, adelante.
+Si es **Vega OS**, no pierdas la tarde. Los modelos nuevos se parecen mucho entre sí, y alguno de 2026 ya lleva Vega.
 
-Necesita Java 17+ y el SDK de Android (viene con Android Studio). En `android/local.properties`:
-`sdk.dir=C\:/Users/<tu usuario>/AppData/Local/Android/Sdk`
+Versiones de Fire OS y su Android: [documentación de Amazon](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
 
-```powershell
-cd android; .\gradlew assembleDebug
-```
+## Instalación (la hace la nieta, no la abuela)
 
-La APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
+Necesitas un ordenador en la misma wifi que el Fire TV y [Android Studio](https://developer.android.com/studio).
+Los comandos son de PowerShell y se lanzan desde la carpeta del proyecto.
 
-### Probarla en un emulador de Android TV
+**1. Prepara el Fire TV.** Instala desde su tienda **Atresplayer** y **Mediaset Infinity** (antes Mitele),
+e inicia sesión una vez en cada una. Con la cuenta gratuita basta.
 
-En Android Studio: *Device Manager → + → TV → Television (1080p)* con una imagen **Android TV**. Con el emulador abierto:
+**2. Activa la depuración.** En *Configuración → Mi Fire TV → Acerca de*, pulsa 7 veces sobre el nombre del
+aparato. Luego, en *Opciones para desarrolladores*, activa **Depuración ADB**. La IP está en *Acerca de → Red*.
 
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
-```
-
-### Instalarla en el Fire TV Stick
-
-1. En el stick: *Configuración → Mi Fire TV → Opciones para desarrolladores → Depuración ADB: Sí*.
-2. Mira la IP en *Configuración → Mi Fire TV → Acerca de → Red*.
-3. Desde el PC (misma wifi):
+**3. Compila la app.** Crea `android/local.properties` con la ruta del SDK
+(`sdk.dir=C\:/Users/TU_USUARIO/AppData/Local/Android/Sdk`) y ejecuta:
 
 ```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect <IP-del-stick>
+cd android; .\gradlew assembleRelease; cd ..
 ```
 
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
-```
-
-4. Permisos (una sola vez): abrirse al encender, y el servicio que lee el mando, tapa la carga de las otras apps
-   y gestiona el botón Casa (una pulsación vuelve a TV Abuela; dos seguidas dejan salir al menú):
+**4. Instálala.** La primera vez, la tele preguntará si te fías del ordenador. Di que sí.
 
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb connect IP_DEL_FIRE_TV
+& $adb install -r android\app\build\outputs\apk\release\app-release.apk
+```
+
+**5. Dale los permisos.** Solo una vez:
+
+```powershell
+# Abrirse sola al encender
 & $adb shell appops set es.tvabuela SYSTEM_ALERT_WINDOW allow
+# Que Atresplayer no se quede en una ventanita al cambiar de canal
 & $adb shell appops set com.antena3.atresplayer.tv PICTURE_IN_PICTURE ignore
+# El servicio que entiende el mando dentro de las otras apps
 & $adb shell settings put secure enabled_accessibility_services es.tvabuela/es.tvabuela.Zapping
 & $adb shell settings put secure accessibility_enabled 1
 ```
 
-No fuerces el cierre de TV Abuela: desactiva ese servicio.
+> ⚠️ El tercer comando sustituye a otros servicios de accesibilidad que tuvieras activos (VoiceView, por ejemplo).
 
-Para ir a un canal desde el PC: `adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
-
-En el Xiaomi TV Stick es igual (*Ajustes → Preferencias del dispositivo → Información → pulsar 7 veces en Compilación*
-para activar las opciones de desarrollador y la depuración USB/red).
-
-## Probar el simulador web
+**6. Ábrela** y entrega el mando a la autoridad competente:
 
 ```powershell
-python -m http.server 8765
+& $adb shell am start -n es.tvabuela/.MainActivity
 ```
 
-Abre http://localhost:8765. Flechas = mando, Intro = OK, Esc = Atrás, L = lista, números.
-En el navegador algunos canales no cargan (restricciones de las webs); en la APK sí.
+### Si algo va mal
 
-## Cambiar los canales
+- **Las flechas no cambian de canal dentro de Nova o Telecinco:** alguien ha forzado el cierre de TV Abuela y eso
+  desactiva el servicio. Repite los dos últimos comandos del paso 5.
+- **Sale una pantalla de iniciar sesión:** entra en esa app con tu cuenta y vuelve.
+- **Poner un canal a distancia**, para sorprender: `& $adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
 
-Edita `ORDEN` en `herramientas/generar_canales.py` y ejecuta:
+## Los canales
 
-```powershell
-python herramientas/generar_canales.py
-```
+| Nº | Canal | Cómo se ve |
+|---|---|---|
+| 1, 2 | La 1, La 2 | Dentro de la app |
+| 3, 6, 7, 8, 12, 13 | Antena 3, laSexta, Nova, Neox, Mega, Atreseries | Con **Atresplayer** |
+| 4, 5, 9, 10, 11, 14, 16 | Cuatro, Telecinco, FDF, Divinity, Energy, Be Mad, Boing | Con **Mediaset Infinity** |
+| 15, 17–26 | Clan, Teledeporte, 24 Horas, Trece, DMAX, Squirrel, Real Madrid TV, Telemadrid, Canal Sur, TV3, Antena 3 Int. | Dentro de la app |
 
-Después recompila la APK.
+Los de "dentro de la app" salen de la lista de emisiones públicas de
+[iptv-org](https://github.com/iptv-org/iptv). Algunos solo funcionan desde España, y cualquiera puede cambiar de
+dirección sin avisar.
+
+Para cambiar los canales o su orden, edita `ORDEN` en `herramientas/generar_canales.py`, ejecuta
+`python herramientas/generar_canales.py` y vuelve a compilar.
+
+### Cuánto tardan en cambiar
+
+Medido en un Fire TV Stick 4K Plus, con las apps ya abiertas:
+
+| Canales | Tiempo |
+|---|---|
+| Mediaset | 3-6 s |
+| Atresplayer, volviendo al mismo canal | 7-8 s |
+| Atresplayer, a otro canal | 10-12 s |
+| La primera vez tras un reinicio | 15-17 s |
+
+## Cómo funciona por dentro
+
+Atresmedia y Mediaset solo se pueden ver en sus apps oficiales. TV Abuela **no se salta nada**: las abre en el
+canal correcto, con sus anuncios y todo, y disimula.
+
+- **La cortina** (`Cortina.kt`): mientras la otra app carga, la tapa con el logo del canal. Cuando empieza a
+  sonar, se quita. Es teatro, pero del bueno.
+- **El mando** (`Zapping.kt`): un servicio de accesibilidad escucha las flechas dentro de la otra app y las
+  convierte en cambios de canal. No envía ni guarda lo que se pulsa.
+- **La pantalla** (`MainActivity.kt`, `ListaCanales.kt`): canales propios, cartel y lista.
+- **El arranque** (`Arranque.kt`): se abre sola al encender.
+- **El tiempo** (`Tiempo.kt`): lo pide a [Open-Meteo](https://open-meteo.com) para Murcia. Si tu abuela vive en otro
+  sitio, cambia ahí las coordenadas. O múdala a Murcia.
+
+| Carpeta | Qué hay |
+|---|---|
+| `android/` | La app (Kotlin + Media3) |
+| `canales/` | La lista de canales y sus logos |
+| `herramientas/` | El generador de la lista |
+| `simulador/` | Versión web para probar en el PC: `python -m http.server 8765` y abre http://localhost:8765 |
+
+## Letra pequeña
+
+Proyecto personal, sin ánimo de lucro y sin relación con Atresmedia, Mediaset, RTVE, Amazon ni ninguna otra cadena.
+Los nombres y logos son de sus dueños. Si una app oficial cambia por dentro, esto puede dejar de funcionar.
+
+---
+
+*Dedicado a mi abuela, jefa de producto y única usuaria.* 💜

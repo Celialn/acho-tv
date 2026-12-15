@@ -2,7 +2,8 @@
 
 # 🍋 Acho TV
 
-**Una app para que un Fire TV Stick se comporte como una tele. Solo como una tele. Nada más que una tele.**
+**Convierte una tele antigua, sin smart TV, sin antena y sin TDT, en una tele normal. Solo hace falta un Fire TV
+Stick y wifi.**
 
 Hecho en Murcia, con cariño y con un número poco razonable de pruebas viendo Nova.
 
@@ -10,9 +11,15 @@ Hecho en Murcia, con cariño y con un número poco razonable de pruebas viendo N
 
 ## Por qué existe esto
 
-Mi abuela quiere ver Nova y Antena 3. Ya está. Ese es el documento de requisitos completo.
+En la habitación hay una tele antigua. No es smart TV, no se conecta a internet, no le llega la antena y no tiene TDT.
+Como tele, es un marco de fotos negro muy grande.
 
-La tecnología moderna le propone, en cambio, un menú con 400 carteles, tres perfiles, una app distinta
+Pero la pantalla funciona perfectamente, y tirar una tele que funciona es pecado. Así que, en vez de comprar otra o
+llenar la casa de cables, le enchufamos un Fire TV Stick: los canales llegan por la wifi y la tele vieja no se entera
+de que la han modernizado.
+
+Quedaba un problema. Mi abuela quiere ver Nova y Antena 3. Ya está. Ese es el documento de requisitos completo.
+El Fire TV, en cambio, le propone un menú con 400 carteles, tres perfiles, una app distinta
 para cada cadena y un botón que te saca de todo sin querer. Para ver la novela hay que saber en qué *app*
 vive el canal, y eso no es ver la tele: es hacer oposiciones.
 
@@ -35,6 +42,15 @@ Así que esta app hace lo que hacía la tele de siempre:
 | **Casa** | Una vez: vuelve a la tele. Dos veces seguidas: sale al menú (modo nieta) |
 | **Números**, si el mando los tiene | Ir directo a un canal |
 
+## ¿Qué necesito?
+
+- Una tele con **un HDMI libre**. Da igual lo vieja que sea y que no tenga internet, antena ni TDT.
+- Un **Fire TV Stick** compatible (mira la tabla de abajo) y un enchufe para él.
+- **Wifi** que llegue hasta la tele. Todo va por internet: sin wifi volvemos al marco de fotos.
+- Un ordenador con **Windows o Linux**, solo para instalarlo.
+
+¿Tu tele es tan veterana que solo tiene euroconector? Existen adaptadores de HDMI a euroconector, pero no lo he probado.
+
 ## ¿Funciona en mi Fire TV?
 
 | Aparato | ¿Funciona? |
@@ -53,48 +69,85 @@ Versiones de Fire OS y su Android: [documentación de Amazon](https://developer.
 
 ## Instalación (la hace la nieta, no la abuela)
 
-Necesitas un ordenador en la misma wifi que el Fire TV y [Android Studio](https://developer.android.com/studio).
-Los comandos son de PowerShell y se lanzan desde la carpeta del proyecto.
+El ordenador tiene que estar en la misma wifi que el Fire TV y tener [Android Studio](https://developer.android.com/studio)
+instalado y abierto al menos una vez, para que descargue el SDK.
 
-**1. Prepara el Fire TV.** Instala desde su tienda **Atresplayer** y **Mediaset Infinity** (antes Mitele),
-e inicia sesión una vez en cada una. Con la cuenta gratuita basta.
+### 1. Prepara el Fire TV
 
-**2. Activa la depuración.** En *Configuración → Mi Fire TV → Acerca de*, pulsa 7 veces sobre el nombre del
-aparato. Luego, en *Opciones para desarrolladores*, activa **Depuración ADB**. La IP está en *Acerca de → Red*.
+Instala desde su tienda **Atresplayer** y **Mediaset Infinity** (antes Mitele), e inicia sesión una vez en cada una.
+Con la cuenta gratuita basta.
 
-**3. Compila la app.** Crea `android/local.properties` con la ruta del SDK
-(`sdk.dir=C\:/Users/TU_USUARIO/AppData/Local/Android/Sdk`) y ejecuta:
+Luego, en *Configuración → Mi Fire TV → Acerca de*, pulsa 7 veces sobre el nombre del aparato. Aparecerán las
+*Opciones para desarrolladores*: activa ahí **Depuración ADB**. La IP está en *Acerca de → Red*.
+
+### 2. Descarga el proyecto y prepara la terminal
+
+Usa **la misma ventana** para todos los pasos. Si la cierras, repite este.
+
+**Windows** (PowerShell):
+
+```powershell
+git clone https://github.com/Celialn/acho-tv.git
+cd acho-tv
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path += ";$env:ANDROID_HOME\platform-tools"
+```
+
+**Linux** (bash):
+
+```bash
+git clone https://github.com/Celialn/acho-tv.git
+cd acho-tv
+export JAVA_HOME="$HOME/android-studio/jbr"   # o la carpeta donde tengas Android Studio
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+```
+
+### 3. Compila la app
+
+**Windows:**
 
 ```powershell
 cd android; .\gradlew assembleRelease; cd ..
 ```
 
-**4. Instálala.** La primera vez, la tele preguntará si te fías del ordenador. Di que sí.
+**Linux:**
 
-```powershell
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb connect IP_DEL_FIRE_TV
-& $adb install -r android\app\build\outputs\apk\release\AchoTV-release.apk
+```bash
+cd android && ./gradlew assembleRelease; cd ..
 ```
 
-**5. Dale los permisos.** Solo una vez:
+### 4. Instálala
 
-```powershell
-# Abrirse sola al encender
-& $adb shell appops set es.tvabuela SYSTEM_ALERT_WINDOW allow
-# Que Atresplayer no se quede en una ventanita al cambiar de canal
-& $adb shell appops set com.antena3.atresplayer.tv PICTURE_IN_PICTURE ignore
-# El servicio que entiende el mando dentro de las otras apps
-& $adb shell settings put secure enabled_accessibility_services es.tvabuela/es.tvabuela.Zapping
-& $adb shell settings put secure accessibility_enabled 1
+A partir de aquí, los comandos son **los mismos en Windows y en Linux**. La primera vez, la tele preguntará si te fías
+del ordenador. Di que sí.
+
+```
+adb connect IP_DEL_FIRE_TV
+adb install -r android/app/build/outputs/apk/release/AchoTV-release.apk
+```
+
+### 5. Dale los permisos
+
+Solo una vez. Por orden: abrirse sola al encender, que Atresplayer no se quede en una ventanita al cambiar de canal, y
+activar el servicio que entiende el mando dentro de las otras apps (los dos últimos).
+
+```
+adb shell appops set es.tvabuela SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.antena3.atresplayer.tv PICTURE_IN_PICTURE ignore
+adb shell settings put secure enabled_accessibility_services es.tvabuela/es.tvabuela.Zapping
+adb shell settings put secure accessibility_enabled 1
 ```
 
 > ⚠️ El tercer comando sustituye a otros servicios de accesibilidad que tuvieras activos (VoiceView, por ejemplo).
 
-**6. Ábrela** y entrega el mando a la autoridad competente:
+### 6. Ábrela
 
-```powershell
-& $adb shell am start -n es.tvabuela/.MainActivity
+Y entrega el mando a la autoridad competente.
+
+```
+adb shell am start -n es.tvabuela/.MainActivity
 ```
 
 ### Si algo va mal
@@ -102,7 +155,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 - **Las flechas no cambian de canal dentro de Nova o Telecinco:** alguien ha forzado el cierre de Acho TV y eso
   desactiva el servicio. Repite los dos últimos comandos del paso 5.
 - **Sale una pantalla de iniciar sesión:** entra en esa app con tu cuenta y vuelve.
-- **Poner un canal a distancia**, para sorprender: `& $adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
+- **Poner un canal a distancia**, para sorprender: `adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
 
 ## Los canales
 
@@ -118,7 +171,7 @@ Los de "dentro de la app" salen de la lista de emisiones públicas de
 dirección sin avisar.
 
 Para cambiar los canales o su orden, edita `ORDEN` en `herramientas/generar_canales.py`, ejecuta
-`python herramientas/generar_canales.py` y vuelve a compilar.
+`python herramientas/generar_canales.py` (en Linux, `python3`) y vuelve a compilar.
 
 ### Cuánto tardan en cambiar
 

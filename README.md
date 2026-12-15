@@ -20,9 +20,9 @@ Se maneja igual que una tele de toda la vida:
 | Nº | Canal | Cómo se ve |
 |---|---|---|
 | 1, 2 | La 1, La 2 | Directo, gratis |
-| 3, 6, 9–12 | Antena 3, laSexta, Neox, Nova, Mega, Atreseries | Se abre la app **Atresplayer** |
-| 4, 5 | Cuatro, Telecinco | Se abre la app **Mitele** |
-| 7, 8, 13–20 | Clan, Teledeporte, Telemadrid, Canal Sur, TV3, Trece, DMAX, Boing, Real Madrid TV, Antena 3 Int. | Directo, gratis |
+| 3, 6, 7, 8, 12, 13 | Antena 3, laSexta, Nova, Neox, Mega, Atreseries | Se abre la app **Atresplayer** |
+| 4, 5, 9, 10, 11, 14, 16 | Cuatro, Telecinco, FDF, Divinity, Energy, Be Mad, Boing | Se abre la app **Mediaset Infinity** (antes Mitele) |
+| 15, 17–26 | Clan, Teledeporte, 24 Horas, Trece, DMAX, Squirrel, Real Madrid TV, Telemadrid, Canal Sur, TV3, Antena 3 Int. | Directo, gratis |
 
 Los canales de Atresmedia y Mediaset van cifrados y solo se pueden ver en sus apps oficiales.
 Hay que **instalar Atresplayer y Mitele en el stick e iniciar sesión una vez** (la cuenta gratuita
@@ -72,6 +72,21 @@ En Android Studio: *Device Manager → + → TV → Television (1080p)* con una 
 ```powershell
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
 ```
+
+4. Permisos (una sola vez): abrirse al encender, y el servicio que lee el mando, tapa la carga de las otras apps
+   y gestiona el botón Casa (una pulsación vuelve a TV Abuela; dos seguidas dejan salir al menú):
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb shell appops set es.tvabuela SYSTEM_ALERT_WINDOW allow
+& $adb shell appops set com.antena3.atresplayer.tv PICTURE_IN_PICTURE ignore
+& $adb shell settings put secure enabled_accessibility_services es.tvabuela/es.tvabuela.Zapping
+& $adb shell settings put secure accessibility_enabled 1
+```
+
+No fuerces el cierre de TV Abuela: desactiva ese servicio.
+
+Para ir a un canal desde el PC: `adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
 
 En el Xiaomi TV Stick es igual (*Ajustes → Preferencias del dispositivo → Información → pulsar 7 veces en Compilación*
 para activar las opciones de desarrollador y la depuración USB/red).

@@ -19,19 +19,25 @@ ORDEN = [
     ("Cuatro", "app:Mitele"),
     ("Telecinco", "app:Mitele"),
     ("laSexta", "app:Atresplayer"),
-    ("Clan", "m3u:Clan"),
-    ("Teledeporte", "m3u:Teledeporte"),
-    ("Neox", "app:Atresplayer"),
     ("Nova", "app:Atresplayer"),
+    ("Neox", "app:Atresplayer"),
+    ("FDF", "app:Mitele"),
+    ("Divinity", "app:Mitele"),
+    ("Energy", "app:Mitele"),
     ("Mega", "app:Atresplayer"),
     ("Atreseries", "app:Atresplayer"),
+    ("Be Mad", "app:Mitele"),
+    ("Clan", "m3u:Clan"),
+    ("Boing", "app:Mitele"),
+    ("Teledeporte", "m3u:Teledeporte"),
+    ("24 Horas", "m3u:24 Horas (Spain)"),
+    ("Trece", "m3u:Trece"),
+    ("DMAX", "m3u:DMAX"),
+    ("Squirrel", "m3u:Squirrel ("),
+    ("Real Madrid TV", "m3u:Real Madrid TV ("),
     ("Telemadrid", "m3u:Telemadrid HD"),
     ("Canal Sur", "m3u:Canal Sur Andalucia"),
     ("TV3", "m3u:TV3 (Spain)"),
-    ("Trece", "m3u:Trece"),
-    ("DMAX", "m3u:DMAX"),
-    ("Boing", "m3u:Boing"),
-    ("Real Madrid TV", "m3u:Real Madrid TV ("),
     ("Antena 3 Int.", "m3u:Antena 3 Internacional"),
 ]
 
@@ -43,10 +49,14 @@ DIRECTOS = {
     "Nova": "https://www.atresplayer.com/directos/nova/",
     "Mega": "https://www.atresplayer.com/directos/mega/",
     "Atreseries": "https://www.atresplayer.com/directos/atreseries/",
+    "Telecinco": "https://www.mediasetinfinity.es/directo/telecinco/",
+    "Cuatro": "https://www.mediasetinfinity.es/directo/cuatro/",
+    "FDF": "https://www.mediasetinfinity.es/directo/fdf/",
+    "Divinity": "https://www.mediasetinfinity.es/directo/divinity/",
+    "Energy": "https://www.mediasetinfinity.es/directo/energy/",
+    "Be Mad": "https://www.mediasetinfinity.es/directo/bemad/",
+    "Boing": "https://www.mediasetinfinity.es/directo/boing/",
 }
-
-PRUEBA = {"nombre": "Canal de prueba", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "logo": ""}
-
 
 def slug(nombre):
     return re.sub(r"[^a-z0-9]", "", nombre.lower().replace("ñ", "n"))
@@ -101,7 +111,6 @@ def main():
             salida.append(canal)
         else:
             print("No encontrado:", nombre)
-    salida.append(PRUEBA)
     carpeta = pathlib.Path(__file__).resolve().parent.parent / "canales"
     salida = [poner_icono(c, carpeta) for c in salida]
     destino = carpeta / "canales.json"

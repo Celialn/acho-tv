@@ -1,7 +1,7 @@
 [
   {
     "nombre": "La 1",
-    "url": "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8",
+    "url": "https://stream.ads.ottera.tv/playlist.m3u8?network_id=15619&avod=1&coppa=0&td=6&is_lat=%5BLMT%5D&dnt=%5BDNS%5D&us_privacy=%5BUS_PRIVACY%5D&did=%5BDEVICE_ID%5D&ip=%5BIP%5D&ua=%5BUA%5D&ifa_type=%5BIFA_TYPE%5D&app_bundle=%5BAPP_BUNDLE%5D",
     "logo": "https://i.ibb.co/MxJNPHsn/La-1.png",
     "icono": "logos/la1.png"
   },
@@ -20,11 +20,13 @@
   {
     "nombre": "Cuatro",
     "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/cuatro/",
     "icono": "logos/cuatro.png"
   },
   {
     "nombre": "Telecinco",
     "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/telecinco/",
     "icono": "logos/telecinco.png"
   },
   {
@@ -34,16 +36,10 @@
     "icono": "logos/lasexta.png"
   },
   {
-    "nombre": "Clan",
-    "url": "https://lge-lgla2.otteravision.com/lge/lgcla/lgcla.m3u8",
-    "logo": "https://i.ibb.co/vv3FC2Nv/clan.png",
-    "icono": "logos/clan.png"
-  },
-  {
-    "nombre": "Teledeporte",
-    "url": "https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8",
-    "logo": "https://i.ibb.co/0jxLdjnY/TDP.png",
-    "icono": "logos/teledeporte.png"
+    "nombre": "Nova",
+    "app": "Atresplayer",
+    "directo": "https://www.atresplayer.com/directos/nova/",
+    "icono": "logos/nova.png"
   },
   {
     "nombre": "Neox",
@@ -52,9 +48,22 @@
     "icono": "logos/neox.png"
   },
   {
-    "nombre": "Nova",
-    "app": "Atresplayer",
-    "directo": "https://www.atresplayer.com/directos/nova/"
+    "nombre": "FDF",
+    "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/fdf/",
+    "icono": "logos/fdf.png"
+  },
+  {
+    "nombre": "Divinity",
+    "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/divinity/",
+    "icono": "logos/divinity.png"
+  },
+  {
+    "nombre": "Energy",
+    "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/energy/",
+    "icono": "logos/energy.png"
   },
   {
     "nombre": "Mega",
@@ -67,6 +76,62 @@
     "app": "Atresplayer",
     "directo": "https://www.atresplayer.com/directos/atreseries/",
     "icono": "logos/atreseries.png"
+  },
+  {
+    "nombre": "Be Mad",
+    "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/bemad/",
+    "icono": "logos/bemad.png"
+  },
+  {
+    "nombre": "Clan",
+    "url": "https://lge-lgla2.otteravision.com/lge/lgcla/lgcla.m3u8",
+    "logo": "https://i.ibb.co/vv3FC2Nv/clan.png",
+    "icono": "logos/clan.png"
+  },
+  {
+    "nombre": "Boing",
+    "app": "Mitele",
+    "directo": "https://www.mediasetinfinity.es/directo/boing/",
+    "icono": "logos/boing.png"
+  },
+  {
+    "nombre": "Teledeporte",
+    "url": "https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8",
+    "logo": "https://i.ibb.co/0jxLdjnY/TDP.png",
+    "icono": "logos/teledeporte.png"
+  },
+  {
+    "nombre": "24 Horas",
+    "url": "https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8",
+    "logo": "https://i.ibb.co/21sXZ3GT/24h.png",
+    "icono": "logos/24horas.png"
+  },
+  {
+    "nombre": "Trece",
+    "url": "https://play.cdn.enetres.net/091DB7AFBD77442B9BA2F141DCC182F5021/021/playlist.m3u8",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Trece.svg/960px-Trece.svg.png",
+    "icono": "logos/trece.png"
+  },
+  {
+    "nombre": "DMAX",
+    "url": "http://90.163.85.113:8093/stream/51/index.m3u8",
+    "logo": "https://i.imgur.com/En2sLlW.png",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "icono": "logos/dmax.png"
+  },
+  {
+    "nombre": "Squirrel",
+    "url": "https://squirrel.cdn.plenitas.pro/squirrel-es/hls/master.m3u8",
+    "logo": "https://i.imgur.com/9y8VcBr.png",
+    "icono": "logos/squirrel.png"
+  },
+  {
+    "nombre": "Real Madrid TV",
+    "url": "http://90.163.85.113:8093/stream/26/index.m3u8",
+    "logo": "https://i.imgur.com/5pMo7dL.png",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "icono": "logos/realmadridtv.png"
   },
   {
     "nombre": "Telemadrid",
@@ -87,40 +152,9 @@
     "icono": "logos/tv3.png"
   },
   {
-    "nombre": "Trece",
-    "url": "https://play.cdn.enetres.net/091DB7AFBD77442B9BA2F141DCC182F5021/live.smil/playlist.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Trece.svg/960px-Trece.svg.png",
-    "icono": "logos/trece.png"
-  },
-  {
-    "nombre": "DMAX",
-    "url": "http://90.163.85.113:8093/stream/51/index.m3u8",
-    "logo": "https://i.imgur.com/En2sLlW.png",
-    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
-    "icono": "logos/dmax.png"
-  },
-  {
-    "nombre": "Boing",
-    "url": "http://digisat.ddns.net:4022/udp/239.0.5.177:8208",
-    "logo": "https://i.imgur.com/nUYuCAP.png",
-    "icono": "logos/boing.png"
-  },
-  {
-    "nombre": "Real Madrid TV",
-    "url": "http://90.163.85.113:8093/stream/26/index.m3u8",
-    "logo": "https://i.imgur.com/5pMo7dL.png",
-    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
-    "icono": "logos/realmadridtv.png"
-  },
-  {
     "nombre": "Antena 3 Int.",
     "url": "http://138.59.177.78:9999/play/a08q/index.m3u8",
     "logo": "https://upload.wikimedia.org/wikipedia/commons/8/83/Antena3Internacional2025.png",
     "icono": "logos/antena3int.png"
-  },
-  {
-    "nombre": "Canal de prueba",
-    "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-    "logo": ""
   }
 ]

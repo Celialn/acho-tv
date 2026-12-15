@@ -127,8 +127,15 @@ class MainActivity : Activity() {
         if (player != null) aplicarZap(zap) else zapPendiente = zap
     }
 
-    private fun leerZap(i: Intent?): Int? =
-        if (i?.hasExtra(EXTRA_ZAP) == true) i.getIntExtra(EXTRA_ZAP, 0) else null
+    private fun leerZap(i: Intent?): Int? {
+        // Ir a un canal concreto por ADB: am start -n es.tvabuela/.MainActivity --ei canal 7
+        val canal = i?.getIntExtra(EXTRA_CANAL, 0) ?: 0
+        if (canal in 1..canales.size) {
+            prefs.edit().putInt("ultimoCanal", canal - 1).apply()
+            return ZAP_REABRIR
+        }
+        return if (i?.hasExtra(EXTRA_ZAP) == true) i.getIntExtra(EXTRA_ZAP, 0) else null
+    }
 
     override fun onStart() {
         super.onStart()
@@ -163,12 +170,21 @@ class MainActivity : Activity() {
         sintonizar(ultimoCanal(), abrirSola = reabrir)
     }
 
+    override fun onResume() {
+        super.onResume()
+        Zapping.activo?.destapar()
+    }
+
     private fun ultimoCanal(): Int = prefs.getInt("ultimoCanal", 0).let { if (it in canales.indices) it else 0 }
 
     /** Viene de Atresplayer: ▲ / ▼ cambian de canal; Atrás (0) se queda en el mismo sin reabrirlo. */
     private fun aplicarZap(zap: Int) {
         enAppOficial = false
-        if (zap == 0) sintonizar(ultimoCanal(), abrirSola = false) else sintonizar(ultimoCanal() + zap)
+        when (zap) {
+            0 -> sintonizar(ultimoCanal(), abrirSola = false)
+            ZAP_REABRIR -> sintonizar(ultimoCanal())
+            else -> sintonizar(ultimoCanal() + zap, pasando = true)
+        }
     }
 
     override fun onStop() {
@@ -181,7 +197,8 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- canales
 
-    private fun sintonizar(i: Int, abrirSola: Boolean = true) {
+    /** [pasando]: se llega con las flechas, así que se espera un poco por si se sigue pasando de canal. */
+    private fun sintonizar(i: Int, abrirSola: Boolean = true, pasando: Boolean = false) {
         actual = (i + canales.size) % canales.size
         prefs.edit().putInt("ultimoCanal", actual).apply()
         val c = canales[actual]
@@ -199,7 +216,7 @@ class MainActivity : Activity() {
                 // pasando de canal, se abre la emisión en su app
                 aviso(null)
                 mostrarTransicion(c)
-                handler.postDelayed(abrirApp, 1_500)
+                handler.postDelayed(abrirApp, if (pasando) 500L else 50L)
             } else {
                 aviso("Pulsa OK para seguir viendo ${c.nombre}\no ▲ ▼ para cambiar de canal")
             }
@@ -296,7 +313,14 @@ class MainActivity : Activity() {
         // Primero, directo a la emisión del canal; si la app no entiende el enlace, se abre sin más
         if (c.directo != null) {
             val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
+            // La app de Mediaset ignora el enlace si ya estaba abierta en otro canal: se abre limpia
+            if (pkg in Zapping.APPS_DE_UNA_PANTALLA) {
+                directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
+            // Tapa la carga de la otra app con nuestra pantalla hasta que empiece la emisión
+            Zapping.activo?.tapar(actual + 1, c.nombre, logo(c))
             if (saltarA(directo, pkg)) return
+            Zapping.activo?.destapar()
         }
         val pm = packageManager
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
@@ -437,8 +461,8 @@ class MainActivity : Activity() {
         }
 
         when {
-            arriba -> sintonizar(actual + 1)
-            abajo -> sintonizar(actual - 1)
+            arriba -> sintonizar(actual + 1, pasando = true)
+            abajo -> sintonizar(actual - 1, pasando = true)
             ok -> if (canales[actual].esApp) {
                 handler.removeCallbacks(abrirApp)
                 mostrarTransicion(canales[actual])
@@ -462,5 +486,8 @@ class MainActivity : Activity() {
         const val PREFS = "tv"
         const val PREF_APP_OFICIAL = "appOficial"
         const val EXTRA_ZAP = "zap"
+        const val EXTRA_CANAL = "canal"
+        /** Valor de [EXTRA_ZAP]: volver a poner el último canal (al encender la tele o al pulsar Casa). */
+        const val ZAP_REABRIR = 1000
     }
 }

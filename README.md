@@ -1,10 +1,12 @@
-# 📺 TV Abuela
+<img src="docs/icono.png" width="140" align="right" alt="Un limón con gafas de sol dentro de una tele">
+
+# 🍋 Acho TV
 
 **Una app para que un Fire TV Stick se comporte como una tele. Solo como una tele. Nada más que una tele.**
 
 Hecho en Murcia, con cariño y con un número poco razonable de pruebas viendo Nova.
 
-![Lista de canales de TV Abuela](docs/lista.png)
+![Lista de canales de Acho TV](docs/lista.png)
 
 ## Por qué existe esto
 
@@ -72,7 +74,7 @@ cd android; .\gradlew assembleRelease; cd ..
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb connect IP_DEL_FIRE_TV
-& $adb install -r android\app\build\outputs\apk\release\app-release.apk
+& $adb install -r android\app\build\outputs\apk\release\AchoTV-release.apk
 ```
 
 **5. Dale los permisos.** Solo una vez:
@@ -97,7 +99,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 ### Si algo va mal
 
-- **Las flechas no cambian de canal dentro de Nova o Telecinco:** alguien ha forzado el cierre de TV Abuela y eso
+- **Las flechas no cambian de canal dentro de Nova o Telecinco:** alguien ha forzado el cierre de Acho TV y eso
   desactiva el servicio. Repite los dos últimos comandos del paso 5.
 - **Sale una pantalla de iniciar sesión:** entra en esa app con tu cuenta y vuelve.
 - **Poner un canal a distancia**, para sorprender: `& $adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
@@ -131,13 +133,14 @@ Medido en un Fire TV Stick 4K Plus, con las apps ya abiertas:
 
 ## Cómo funciona por dentro
 
-Atresmedia y Mediaset solo se pueden ver en sus apps oficiales. TV Abuela **no se salta nada**: las abre en el
+Atresmedia y Mediaset solo se pueden ver en sus apps oficiales. Acho TV **no se salta nada**: las abre en el
 canal correcto, con sus anuncios y todo, y disimula.
 
 - **La cortina** (`Cortina.kt`): mientras la otra app carga, la tapa con el logo del canal. Cuando empieza a
   sonar, se quita. Es teatro, pero del bueno.
 - **El mando** (`Zapping.kt`): un servicio de accesibilidad escucha las flechas dentro de la otra app y las
   convierte en cambios de canal. No envía ni guarda lo que se pulsa.
+- **El nombre**: por dentro la app se sigue llamando `es.tvabuela`, que es como nació.
 - **La pantalla** (`MainActivity.kt`, `ListaCanales.kt`): canales propios, cartel y lista.
 - **El arranque** (`Arranque.kt`): se abre sola al encender.
 - **El tiempo** (`Tiempo.kt`): lo pide a [Open-Meteo](https://open-meteo.com) para Murcia. Si tu abuela vive en otro
@@ -149,6 +152,13 @@ canal correcto, con sus anuncios y todo, y disimula.
 | `canales/` | La lista de canales y sus logos |
 | `herramientas/` | El generador de la lista |
 | `simulador/` | Versión web para probar en el PC: `python -m http.server 8765` y abre http://localhost:8765 |
+
+## Licencia
+
+Código abierto a todos, pero no para venderlo: puedes usarlo, cambiarlo y compartirlo gratis para lo que quieras,
+menos para ganar dinero. Es la [PolyForm Noncommercial 1.0.0](LICENSE.md).
+
+Si se lo instalas a tu abuela, ya has pagado.
 
 ## Letra pequeña
 

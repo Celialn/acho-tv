@@ -19,22 +19,22 @@ import android.widget.Toast
 
 /**
  * Hace que dentro de Atresplayer (o Mitele) el mando funcione como en una tele normal:
- * mientras se ve la emisión, ▲ / ▼ (y CH+ / CH-) vuelven a TV Abuela cambiando de canal,
- * y Atrás vuelve a TV Abuela en el mismo canal.
+ * mientras se ve la emisión, ▲ / ▼ (y CH+ / CH-) vuelven a Acho TV cambiando de canal,
+ * y Atrás vuelve a Acho TV en el mismo canal.
  *
- * Solo actúa en la app oficial que abrió TV Abuela y solo en su reproductor: en los menús de
+ * Solo actúa en la app oficial que abrió Acho TV y solo en su reproductor: en los menús de
  * esa app las flechas siguen funcionando con normalidad.
  *
  * También decide cuándo poner y quitar la [Cortina] que tapa la carga de la otra app.
  *
- * Y hace que la tele esté siempre en TV Abuela: al despertar el aparato se abre sola, y el botón
+ * Y hace que la tele esté siempre en Acho TV: al despertar el aparato se abre sola, y el botón
  * Casa no saca de ella salvo que se pulse dos veces seguidas.
  *
  * Es un servicio de accesibilidad (la única forma de leer el mando cuando otra app está delante).
  * Se activa una vez en Ajustes > Accesibilidad, o por ADB:
  *   adb shell settings put secure enabled_accessibility_services es.tvabuela/es.tvabuela.Zapping
  *   adb shell settings put secure accessibility_enabled 1
- * Ojo: forzar el cierre de TV Abuela lo desactiva.
+ * Ojo: forzar el cierre de Acho TV lo desactiva.
  */
 class Zapping : AccessibilityService() {
 
@@ -62,7 +62,7 @@ class Zapping : AccessibilityService() {
     /** Menús de inicio del aparato (el de Amazon o el de Android TV). */
     private var menusDeInicio = emptySet<String>()
     private var ultimaCasa = 0L
-    /** true tras pulsar Casa dos veces: se deja usar el menú hasta volver a TV Abuela o apagar. */
+    /** true tras pulsar Casa dos veces: se deja usar el menú hasta volver a Acho TV o apagar. */
     private var salidaPermitida = false
 
     private val alDespertar = object : BroadcastReceiver() {
@@ -75,7 +75,7 @@ class Zapping : AccessibilityService() {
             if (SystemClock.elapsedRealtime() - apagadaDesde > MAX_DORMIDA_MS) cargado = null
             // El Fire TV no se apaga, se duerme: despertarlo es "encender la tele"
             salidaPermitida = false
-            volverATvAbuela(MainActivity.ZAP_REABRIR)
+            volverALaTele(MainActivity.ZAP_REABRIR)
         }
     }
 
@@ -129,7 +129,7 @@ class Zapping : AccessibilityService() {
     /** true si la app oficial la abrimos nosotros en un canal (y no la persona desde el menú). */
     private var enDirectoNuestro = false
 
-    private fun volverATvAbuela(zap: Int) = startActivity(
+    private fun volverALaTele(zap: Int) = startActivity(
         Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             .putExtra(MainActivity.EXTRA_ZAP, zap)
@@ -137,7 +137,7 @@ class Zapping : AccessibilityService() {
 
     // ---------------------------------------------------------------- botón Casa
 
-    /** Casa una vez: se vuelve a TV Abuela. Dos veces seguidas: se deja salir al menú. */
+    /** Casa una vez: se vuelve a Acho TV. Dos veces seguidas: se deja salir al menú. */
     private fun haSalidoElMenu() {
         enDirectoNuestro = false
         if (esMovil || salidaPermitida) return
@@ -148,7 +148,7 @@ class Zapping : AccessibilityService() {
             return
         }
         ultimaCasa = ahora
-        volverATvAbuela(MainActivity.ZAP_REABRIR)
+        volverALaTele(MainActivity.ZAP_REABRIR)
         Toast.makeText(this, "Para salir, pulsa Casa dos veces seguidas", Toast.LENGTH_LONG).show()
     }
 
@@ -225,10 +225,10 @@ class Zapping : AccessibilityService() {
         }
         if (!enDirecto) return false
 
-        // Se "come" la tecla (al pulsar y al soltar) y se vuelve a TV Abuela al soltarla
+        // Se "come" la tecla (al pulsar y al soltar) y se vuelve a Acho TV al soltarla
         if (event.action == KeyEvent.ACTION_UP) {
             pantallaDelante = null
-            volverATvAbuela(zap)
+            volverALaTele(zap)
         }
         return true
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TV Abuela</string>
-    <string name="zapping_nombre">TV Abuela: cambiar de canal</string>
+    <string name="app_name">Acho TV</string>
+    <string name="zapping_nombre">Acho TV: cambiar de canal</string>
     <string name="zapping_descripcion">Permite usar las flechas del mando para cambiar de canal también mientras se ve Atresplayer o Mitele.</string>
 </resources>

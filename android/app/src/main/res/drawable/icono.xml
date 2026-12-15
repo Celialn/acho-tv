@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icono: una tele amarilla -->
+<!-- Icono: un limón murciano con gafas de sol, saliendo por la tele -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#1A1A2E" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#FFD23F" android:pathData="M18,30h72a6,6 0,0 1,6 6v40a6,6 0,0 1,-6 6h-72a6,6 0,0 1,-6 -6v-40a6,6 0,0 1,6 -6z" />
-    <path android:fillColor="#1A1A2E" android:pathData="M22,38h64v36h-64z" />
-    <path android:fillColor="#FFD23F" android:pathData="M40,88h28v5h-28z" />
+    <path android:strokeColor="#F4F1E8" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M54,28L40,12M54,28L68,12" />
+    <path android:fillColor="#F4F1E8" android:pathData="M40,9a3,3 0,1 1,-0.01 0zM68,9a3,3 0,1 1,-0.01 0z" />
+    <path android:strokeColor="#F4F1E8" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M34,88L29,97M74,88L79,97" />
+    <path android:fillColor="#E8503A" android:pathData="M23,27h62a10,10 0,0 1,10 10v42a10,10 0,0 1,-10 10h-62a10,10 0,0 1,-10 -10v-42a10,10 0,0 1,10 -10z" />
+    <path android:fillColor="#8FE0DC" android:pathData="M26,34h56a6,6 0,0 1,6 6v36a6,6 0,0 1,-6 6h-56a6,6 0,0 1,-6 -6v-36a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#3F9B47" android:pathData="M55,42C56,36 63,34 70,37C67,43 61,45 55,42z" />
+    <path android:fillColor="#FFD93B" android:pathData="M30,60C31,58 34,57 35,55C38,47 45,42 54,42C63,42 70,47 73,55C74,57 77,58 78,60C77,62 74,63 73,65C70,73 63,78 54,78C45,78 38,73 35,65C34,63 31,62 30,60z" />
+    <path android:fillColor="#F2BC1B" android:pathData="M35,65C38,73 45,78 54,78C63,78 70,73 73,65C68,71 61,74 54,74C47,74 40,71 35,65z" />
+    <path android:fillColor="#1A1A2E" android:pathData="M38,52h32v3h-32z" />
+    <path android:fillColor="#1A1A2E" android:pathData="M39,53h13.5v3a6.7,6.7 0,0 1,-13.5 0zM55.5,53h13.5v3a6.7,6.7 0,0 1,-13.5 0z" />
+    <path android:strokeColor="#8FE0DC" android:strokeWidth="1.4" android:strokeLineCap="round" android:pathData="M42.5,55.5l3,3M59,55.5l3,3" />
+    <path android:strokeColor="#1A1A2E" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M47,66.5C50,70 58,70 61,66.5" />
 </vector>

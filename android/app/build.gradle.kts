@@ -30,6 +30,9 @@ android {
     sourceSets.getByName("main").assets.srcDir("../../canales")
 }
 
+// El archivo sale como AchoTV-release.apk
+base { archivesName = "AchoTV" }
+
 dependencies {
     val media3 = "1.11.1"
     implementation("androidx.media3:media3-exoplayer:$media3")

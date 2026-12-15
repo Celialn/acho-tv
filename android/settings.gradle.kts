@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TVAbuela"
+rootProject.name = "AchoTV"
 include(":app")

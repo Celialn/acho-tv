@@ -238,7 +238,8 @@ class Zapping : AccessibilityService() {
     companion object {
         private const val TAG = "Zapping"
         private const val DOBLE_CASA_MS = 4_000L
-        private const val ESPERA_RESPALDO_MS = 14_000L
+        /** Volver sin recargar suena a los 6-8 s: si pasa de aquí, es que se ha atascado. */
+        private const val ESPERA_RESPALDO_MS = 9_500L
         private const val MAX_DORMIDA_MS = 30 * 60_000L
 
         /** Apps hechas en una sola pantalla: no se puede saber por su nombre si están en el reproductor. */

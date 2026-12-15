@@ -322,10 +322,8 @@ class MainActivity : Activity() {
         // Primero, directo a la emisión del canal; si la app no entiende el enlace, se abre sin más
         if (c.directo != null) {
             val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
-            // La app de Mediaset ignora el enlace si ya estaba abierta en otro canal: se abre limpia
-            if (pkg in Zapping.APPS_DE_UNA_PANTALLA) {
-                directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
+            // La app de Mediaset no se reinicia: si ya estaba abierta, cambia de canal en 2-3 s en vez de 12-18
+            if (pkg in Zapping.APPS_DE_UNA_PANTALLA) directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             // Tapa la carga de la otra app con nuestra pantalla hasta que empiece la emisión
             Zapping.activo?.tapar(actual + 1, c.nombre, logo(c))
             if (saltarA(directo, pkg)) return
@@ -443,6 +441,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- mando
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK) return true   // se atiende al soltarlo, en onKeyUp
         if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
             numeroTecleado += (keyCode - KeyEvent.KEYCODE_0).toString()
             handler.removeCallbacks(abrirApp)
@@ -463,7 +462,6 @@ class MainActivity : Activity() {
             keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         val arriba = keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_UP
         val abajo = keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
-        val atras = keyCode == KeyEvent.KEYCODE_BACK
 
         if (listaAbierta) {
             reiniciarTemporizadorLista()
@@ -475,7 +473,7 @@ class MainActivity : Activity() {
                     cerrarLista()
                     if (selLista != actual || volver) sintonizar(selLista)
                 }
-                atras || keyCode == KeyEvent.KEYCODE_MENU -> cerrarListaSinElegir()
+                keyCode == KeyEvent.KEYCODE_MENU -> cerrarListaSinElegir()
                 else -> return super.onKeyDown(keyCode, event)
             }
             return true
@@ -490,18 +488,27 @@ class MainActivity : Activity() {
                 abrirAppOficial(canales[actual])
             } else abrirLista()
             keyCode == KeyEvent.KEYCODE_MENU -> abrirLista()
-            atras -> mostrarCartel()   // no sale de la app: solo recuerda el canal
             else -> return super.onKeyDown(keyCode, event)  // volumen, Home... los gestiona la tele
         }
         return true
     }
 
-    /** "Atrás" nunca cierra la app (en Android 13+ puede llegar por aquí en vez de por onKeyDown). */
+    /** Fire OS se queda con la pulsación de "Atrás" y a la app solo le llega cuando se suelta. */
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode != KeyEvent.KEYCODE_BACK) return super.onKeyUp(keyCode, event)
+        pulsarAtras()
+        return true
+    }
+
+    /** "Atrás" nunca cierra la app: cierra la lista o recuerda qué canal es. */
+    private fun pulsarAtras() {
+        if (listaAbierta) cerrarListaSinElegir() else mostrarCartel()
+    }
+
+    /** En Android 13+ "Atrás" puede llegar por aquí en vez de como tecla. */
     @Deprecated("Se mantiene para que Atrás se comporte igual en todos los Android")
     @Suppress("MissingSuperCall")
-    override fun onBackPressed() {
-        onKeyDown(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
-    }
+    override fun onBackPressed() = pulsarAtras()
 
     companion object {
         const val PREFS = "tv"

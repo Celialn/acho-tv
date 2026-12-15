@@ -144,6 +144,7 @@ class Zapping : AccessibilityService() {
         val ahora = SystemClock.elapsedRealtime()
         if (ahora - ultimaCasa < DOBLE_CASA_MS) {
             salidaPermitida = true
+            Sonido.callarALosDemas(this)
             cargado = null   // a partir de aquí la persona puede cambiar lo que hay en la otra app
             return
         }

@@ -168,8 +168,15 @@ class MainActivity : Activity() {
         sintonizar(ultimoCanal(), abrirSola = reabrir)
     }
 
+    /** El menú del Fire TV puede quedar encima sin llegar a parar esta pantalla: que no siga sonando debajo. */
+    override fun onPause() {
+        player?.pause()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (!canales[actual].esApp) player?.play()
         Zapping.activo?.destapar()
     }
 
@@ -211,6 +218,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(noCarga)
         handler.removeCallbacks(abrirApp)
         ocultarTransicion()
+        Sonido.callarALosDemas(this)
         val p = player ?: return
         p.stop()
         p.clearMediaItems()

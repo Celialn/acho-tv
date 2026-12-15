@@ -1,9 +1,11 @@
 <img src="docs/icono.png" width="140" align="right" alt="Un limón con gafas de sol dentro de una tele">
 
-# 🍋 Acho TV
+# 🍋 Acho TV: ver la tele sin antena en un Fire TV Stick
 
 **Convierte una tele antigua, sin smart TV, sin antena y sin TDT, en una tele normal. Solo hace falta un Fire TV
-Stick y wifi.**
+Stick y wifi.** Es una app gratuita, pensada para que la usen personas mayores.
+
+[Web del proyecto](https://celialn.github.io/acho-tv/)
 
 Hecho en Murcia.
 

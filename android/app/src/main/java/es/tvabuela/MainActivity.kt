@@ -325,8 +325,14 @@ class MainActivity : Activity() {
             // La app de Mediaset no se reinicia: si ya estaba abierta, cambia de canal en 2-3 s en vez de 12-18
             if (pkg in Zapping.APPS_DE_UNA_PANTALLA) directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             // Tapa la carga de la otra app con nuestra pantalla hasta que empiece la emisión
-            Zapping.activo?.tapar(actual + 1, c.nombre, logo(c))
-            if (saltarA(directo, pkg)) return
+            val zapping = Zapping.activo
+            prefs.edit().putString(PREF_APP_OFICIAL, pkg).apply()
+            // Si Atresplayer sigue abierta en este mismo canal, basta con traerla delante: tarda la
+            // mitad y no repite los anuncios. Si algo no cuadra, Zapping manda el enlace normal.
+            val volver = if (pkg !in Zapping.APPS_DE_UNA_PANTALLA && zapping?.sigueAbierto(c.directo) == true)
+                packageManager.getLeanbackLaunchIntentForPackage(pkg) else null
+            zapping?.tapar(actual + 1, c.nombre, logo(c), c.directo, if (volver != null) directo else null)
+            if (saltarA(volver ?: directo, pkg)) return
             Zapping.activo?.destapar()
         }
         val pm = packageManager

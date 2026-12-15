@@ -56,11 +56,24 @@ class Zapping : AccessibilityService() {
     private var esMovil = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val quitarCortina = Runnable { destapar() }
+    private val quitarCortina = Runnable {
+        // Solo cuenta como cargado si de verdad está sonando en el reproductor
+        if (abriendo != null && enReproductor() && hayVideoSonando()) cargado = abriendo
+        destapar()
+    }
     private var cortina: View? = null
     /** Al cambiar de canal dentro de la misma app, el anterior sigue sonando un momento: no cuenta. */
     private var suenaElAnterior = false
     private var limiteCortina = 0L
+
+    /** Enlace que se está abriendo, y el último que llegó a verse (la otra app sigue en él por detrás). */
+    private var abriendo: String? = null
+    private var cargado: String? = null
+    /** Si se intenta volver sin recargar y no sale bien, se manda este enlace normal. */
+    private var enlaceDeRespaldo: Intent? = null
+    private val usarRespaldo = Runnable { mandarRespaldo() }
+    private val mirarSiVolvio = Runnable { if (!enReproductor()) mandarRespaldo() }
+    private var apagadaDesde = 0L
     private var vigilaSonido: AudioManager.AudioPlaybackCallback? = null
 
     /** Menús de inicio del aparato (el de Amazon o el de Android TV). */
@@ -71,6 +84,12 @@ class Zapping : AccessibilityService() {
 
     private val alDespertar = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                apagadaDesde = SystemClock.elapsedRealtime()
+                return
+            }
+            // Tras un buen rato dormida, la emisión puede haber caducado: se abre de nuevo
+            if (SystemClock.elapsedRealtime() - apagadaDesde > MAX_DORMIDA_MS) cargado = null
             // El Fire TV no se apaga, se duerme: despertarlo es "encender la tele"
             salidaPermitida = false
             volverATvAbuela(MainActivity.ZAP_REABRIR)
@@ -86,7 +105,9 @@ class Zapping : AccessibilityService() {
             .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .map { it.activityInfo.packageName }
             .filter { it != "com.android.settings" && it != "com.amazon.tv.settings.v2" }.toSet()
-        if (!esMovil) registerReceiver(alDespertar, IntentFilter(Intent.ACTION_SCREEN_ON))
+        if (!esMovil) registerReceiver(
+            alDespertar, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        )
         // Se pide también aquí recibir el mando (algunos sistemas no lo toman solo del XML)
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
         Log.i(TAG, "Conectado, flags=${serviceInfo.flags}")
@@ -104,6 +125,11 @@ class Zapping : AccessibilityService() {
         Log.i(TAG, "Delante: $pkg / $cls")
         if (pkg == packageName) salidaPermitida = false
         if (pkg in menusDeInicio) haSalidoElMenu()
+        // La otra app enseña su portada y no el reproductor: ya no sigue en el canal
+        if (pkg == appOficial() && pkg !in APPS_DE_UNA_PANTALLA && !enReproductor()) {
+            cargado = null
+            mandarRespaldo()
+        }
         if (cortina == null) return
         // Si hay algo que la persona tiene que ver (inicio de sesión, cookies, menú del aparato), fuera cortina
         val hayQueVerlo = listOf("notice", "login", "consent").any { cls.contains(it, ignoreCase = true) }
@@ -135,6 +161,7 @@ class Zapping : AccessibilityService() {
         val ahora = SystemClock.elapsedRealtime()
         if (ahora - ultimaCasa < DOBLE_CASA_MS) {
             salidaPermitida = true
+            cargado = null   // a partir de aquí la persona puede cambiar lo que hay en la otra app
             return
         }
         ultimaCasa = ahora
@@ -145,8 +172,16 @@ class Zapping : AccessibilityService() {
     // ---------------------------------------------------------------- cortina
 
     /** Pone la pantalla de sintonizando encima de todo. No coge el foco: la otra app carga debajo. */
-    fun tapar(numero: Int, nombre: String, logo: Bitmap?) {
+    fun tapar(numero: Int, nombre: String, logo: Bitmap?, enlace: String, respaldo: Intent?) {
         destapar()
+        // Pasar por Mediaset no cambia el canal en el que se quedó Atresplayer
+        abriendo = if (appOficial() in APPS_DE_UNA_PANTALLA) null else enlace
+        if (abriendo != null) cargado = null
+        enlaceDeRespaldo = respaldo
+        if (respaldo != null) {
+            handler.postDelayed(mirarSiVolvio, 3_000)
+            handler.postDelayed(usarRespaldo, ESPERA_RESPALDO_MS)
+        }
         pantallaDelante = null
         enDirectoNuestro = true
         val vista = LayoutInflater.from(ContextThemeWrapper(this, R.style.Tema)).inflate(R.layout.transicion, null)
@@ -182,6 +217,19 @@ class Zapping : AccessibilityService() {
         }
     }
 
+    /** true si la otra app se quedó por detrás en ese canal, ya cargado. */
+    fun sigueAbierto(enlace: String) = cargado == enlace
+
+    private fun mandarRespaldo() {
+        handler.removeCallbacks(mirarSiVolvio)
+        handler.removeCallbacks(usarRespaldo)
+        val enlace = enlaceDeRespaldo ?: return
+        enlaceDeRespaldo = null
+        if (cortina == null) return
+        Log.i(TAG, "No se pudo volver sin recargar: enlace normal")
+        runCatching { startActivity(enlace.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+    }
+
     /** La emisión ha empezado cuando el reproductor está delante y ya suena. */
     private fun comprobarSonido() {
         if (Build.VERSION.SDK_INT < 26 || cortina == null) return
@@ -207,6 +255,9 @@ class Zapping : AccessibilityService() {
 
     fun destapar() {
         handler.removeCallbacks(quitarCortina)
+        handler.removeCallbacks(mirarSiVolvio)
+        handler.removeCallbacks(usarRespaldo)
+        enlaceDeRespaldo = null
         vigilaSonido?.let {
             if (Build.VERSION.SDK_INT >= 26) getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(it)
         }
@@ -265,6 +316,8 @@ class Zapping : AccessibilityService() {
     companion object {
         private const val TAG = "Zapping"
         private const val DOBLE_CASA_MS = 4_000L
+        private const val ESPERA_RESPALDO_MS = 14_000L
+        private const val MAX_DORMIDA_MS = 30 * 60_000L
 
         /** Apps hechas en una sola pantalla: no se puede saber por su nombre si están en el reproductor. */
         val APPS_DE_UNA_PANTALLA = setOf("tv.accedo.mitele_xdk")

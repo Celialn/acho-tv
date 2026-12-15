@@ -8,7 +8,7 @@ Se maneja igual que una tele de toda la vida:
 | **▲ / ▼** (o CH+ / CH−) | Cambiar de canal |
 | **OK** | Abrir la lista de canales · en Antena 3, Nova, etc. abre su app oficial |
 | **Atrás** | Cerrar la lista (nunca saca de la app por accidente) |
-| **Menú** | Abrir la lista también desde los canales de app |
+| **Menú (☰)** | Abrir la lista, también mientras se ve Atresplayer o Mediaset |
 | **Números** (si el mando los tiene) | Ir directo a un canal |
 
 - Arranca sola en el último canal visto.

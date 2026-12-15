@@ -238,6 +238,7 @@ class Zapping : AccessibilityService() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> 1
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
             KeyEvent.KEYCODE_BACK -> 0
+            KeyEvent.KEYCODE_MENU -> MainActivity.ZAP_LISTA
             KeyEvent.KEYCODE_VOLUME_UP -> if (esMovil) 1 else return false
             KeyEvent.KEYCODE_VOLUME_DOWN -> if (esMovil) -1 else return false
             // Con la cortina puesta no se ve la otra app: que OK y los lados no toquen nada a ciegas

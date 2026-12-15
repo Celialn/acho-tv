@@ -55,6 +55,8 @@ class MainActivity : Activity() {
 
     private var listaAbierta = false
     private var selLista = 0
+    /** La lista se abrió con ☰ viendo Atresplayer/Mediaset: si se cierra sin elegir, se vuelve a ese canal. */
+    private var listaDesdeApp = false
     private var numeroTecleado = ""
     /** true mientras se está en Atresplayer/Mitele: al volver con "atrás" no se reabre sola. */
     private var enAppOficial = false
@@ -66,7 +68,7 @@ class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val ocultarCartel = Runnable { v<View>(R.id.cartel).visibility = View.GONE }
-    private val cerrarListaSola = Runnable { cerrarLista() }
+    private val cerrarListaSola = Runnable { cerrarListaSinElegir() }
     private val abrirApp = Runnable { abrirAppOficial(canales[actual]) }
     private val noCarga = Runnable { aviso("Este canal no funciona ahora.\nPulsa ▲ o ▼ para cambiar.") }
     private val irANumero = Runnable {
@@ -180,9 +182,16 @@ class MainActivity : Activity() {
     /** Viene de Atresplayer: ▲ / ▼ cambian de canal; Atrás (0) se queda en el mismo sin reabrirlo. */
     private fun aplicarZap(zap: Int) {
         enAppOficial = false
+        cerrarLista()
         when (zap) {
             0 -> sintonizar(ultimoCanal(), abrirSola = false)
             ZAP_REABRIR -> sintonizar(ultimoCanal())
+            ZAP_LISTA -> {
+                sintonizar(ultimoCanal(), abrirSola = false)
+                aviso(null)
+                abrirLista()
+                listaDesdeApp = true
+            }
             else -> sintonizar(ultimoCanal() + zap, pasando = true)
         }
     }
@@ -354,7 +363,15 @@ class MainActivity : Activity() {
 
     private fun cerrarLista() {
         listaAbierta = false
+        listaDesdeApp = false
+        handler.removeCallbacks(cerrarListaSola)
         v<View>(R.id.lista).visibility = View.GONE
+    }
+
+    private fun cerrarListaSinElegir() {
+        val volver = listaDesdeApp
+        cerrarLista()
+        if (volver) sintonizar(actual)
     }
 
     private fun reiniciarTemporizadorLista() {
@@ -453,8 +470,12 @@ class MainActivity : Activity() {
             when {
                 arriba -> { selLista = (selLista - 1 + canales.size) % canales.size; pintarLista() }
                 abajo -> { selLista = (selLista + 1) % canales.size; pintarLista() }
-                ok -> { cerrarLista(); if (selLista != actual) sintonizar(selLista) }
-                atras || keyCode == KeyEvent.KEYCODE_MENU -> cerrarLista()
+                ok -> {
+                    val volver = listaDesdeApp
+                    cerrarLista()
+                    if (selLista != actual || volver) sintonizar(selLista)
+                }
+                atras || keyCode == KeyEvent.KEYCODE_MENU -> cerrarListaSinElegir()
                 else -> return super.onKeyDown(keyCode, event)
             }
             return true
@@ -489,5 +510,7 @@ class MainActivity : Activity() {
         const val EXTRA_CANAL = "canal"
         /** Valor de [EXTRA_ZAP]: volver a poner el último canal (al encender la tele o al pulsar Casa). */
         const val ZAP_REABRIR = 1000
+        /** Valor de [EXTRA_ZAP]: abrir la lista de canales (botón ☰ dentro de Atresplayer o Mediaset). */
+        const val ZAP_LISTA = 1001
     }
 }

@@ -66,6 +66,14 @@ class MainActivity : Activity() {
     private val ocultarCartel = Runnable { v<View>(R.id.cartel).visibility = View.GONE }
     private val cerrarListaSola = Runnable { cerrarListaSinElegir() }
     private val abrirApp = Runnable { abrirAppOficial(canales[actual]) }
+    /** Viendo un canal nuestro: se cierra Mediaset por detrás y esta pantalla sigue delante. */
+    private val cerrarMediaset = Runnable {
+        val nuestra = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val todo = arrayOf(*vaciarMediaset(), nuestra).onEach { it.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION) }
+        prefs.edit().putBoolean(PREF_MEDIASET_ABIERTA, false).apply()
+        runCatching { startActivities(todo) }
+    }
     private val noCarga = Runnable { aviso("Este canal no funciona ahora.\nPulsa ▲ o ▼ para cambiar.") }
     private val irANumero = Runnable {
         val n = numeroTecleado.toIntOrNull() ?: 0
@@ -218,7 +226,12 @@ class MainActivity : Activity() {
         handler.removeCallbacks(noCarga)
         handler.removeCallbacks(abrirApp)
         ocultarTransicion()
-        if (prefs.getString(PREF_APP_OFICIAL, null) in Zapping.APPS_DE_UNA_PANTALLA) Sonido.callarALosDemas(this)
+        if (prefs.getString(PREF_APP_OFICIAL, null) in Zapping.APPS_DE_UNA_PANTALLA) {
+            Sonido.callarALosDemas(this)
+        }
+        handler.removeCallbacks(cerrarMediaset)
+        // Se espera un poco por si solo se está pasando por aquí camino de otro canal de Mediaset
+        if (!c.esApp && prefs.getBoolean(PREF_MEDIASET_ABIERTA, false)) handler.postDelayed(cerrarMediaset, 1_500)
         val p = player ?: return
         p.stop()
         p.clearMediaItems()
@@ -325,7 +338,10 @@ class MainActivity : Activity() {
         if (c.directo != null) {
             val directo = Intent(Intent.ACTION_VIEW, Uri.parse(c.directo)).setPackage(pkg)
             // La app de Mediaset no se reinicia: si ya estaba abierta, cambia de canal en 2-3 s en vez de 12-18
-            if (pkg in Zapping.APPS_DE_UNA_PANTALLA) directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            directo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Atresplayer recibe el enlace en una ventana aparte. Si se cambió de canal mientras cargaba, esa
+            // ventana sigue viva por detrás y, al darle otro enlace, pone el canal viejo: se empieza de nuevo.
+            if (pkg !in Zapping.APPS_DE_UNA_PANTALLA) directo.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             // Tapa la carga de la otra app con nuestra pantalla hasta que empiece la emisión
             val zapping = Zapping.activo
             // Si Atresplayer sigue abierta en este mismo canal, basta con traerla delante: tarda la
@@ -339,12 +355,30 @@ class MainActivity : Activity() {
             )
             val volver = if (portada != null && zapping?.sigueAbierto(c.directo) == true) arrayOf(portada) else null
             zapping?.tapar(actual + 1, c.nombre, logo(c), c.directo, if (volver != null) desdeCero else null)
-            if (saltarA(*(volver ?: desdeCero))) return
+            val esMediaset = pkg in Zapping.APPS_DE_UNA_PANTALLA
+            val antes = if (esMediaset) emptyArray() else vaciarMediaset()
+            if (saltarA(*antes, *(volver ?: desdeCero))) {
+                prefs.edit().putBoolean(PREF_MEDIASET_ABIERTA, esMediaset).apply()
+                return
+            }
             zapping?.destapar()
         }
         val pm = packageManager
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
         if (intent != null) saltarA(intent)
+    }
+
+    /**
+     * Lo que hay que abrir justo antes de otra cosa para que Mediaset se cierre (vacío si no está abierta).
+     *
+     * Callarla no basta: si estaba cargando o en anuncios, al rato arranca por detrás, se queda con el sonido y
+     * Atresplayer se para con la imagen congelada. Android no deja cerrar otra app, pero sí vaciar su ventana:
+     * como se abre algo encima a la vez, la nueva no llega a cargarse ni a verse.
+     */
+    private fun vaciarMediaset(): Array<Intent> {
+        if (!prefs.getBoolean(PREF_MEDIASET_ABIERTA, false)) return emptyArray()
+        return Zapping.APPS_DE_UNA_PANTALLA.mapNotNull { packageManager.getLeanbackLaunchIntentForPackage(it) }
+            .onEach { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) }.toTypedArray()
     }
 
     /** Abre la otra app sin animación, para que parezca un cambio de canal y no un salto. */
@@ -471,6 +505,7 @@ class MainActivity : Activity() {
     companion object {
         const val PREFS = "tv"
         const val PREF_APP_OFICIAL = "appOficial"
+        private const val PREF_MEDIASET_ABIERTA = "mediasetAbierta"
         private const val PREF_ULTIMO_CANAL = "ultimoCanal"
         const val EXTRA_ZAP = "zap"
         const val EXTRA_CANAL = "canal"

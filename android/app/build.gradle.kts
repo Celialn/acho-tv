@@ -10,8 +10,8 @@ android {
         applicationId = "es.tvabuela"
         minSdk = 23          // Fire TV Stick (Fire OS 6+) y Xiaomi TV Stick
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {

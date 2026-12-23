@@ -10,8 +10,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
@@ -129,6 +131,8 @@ class Zapping : AccessibilityService() {
                 alDespertar, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
             )
             registerReceiver(alEnchufarHdmi, IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG))
+            // Antes de Android 8 no se puede saber si suena algo
+            if (Build.VERSION.SDK_INT >= 26) handler.postDelayed(vigilar, 4_000)
         }
         // Se pide también aquí recibir el mando (algunos sistemas no lo toman solo del XML)
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
@@ -175,6 +179,40 @@ class Zapping : AccessibilityService() {
             .putExtra(MainActivity.EXTRA_ZAP, zap)
     )
 
+    // ---------------------------------------------------------------- canal pillado
+
+    /** Desde cuándo está el canal delante sin sonar (0 = suena o no toca vigilarlo). */
+    private var calladoDesde = 0L
+    /** Cuándo se ha vuelto a cargar solo, para no pasarse la tarde intentándolo si no hay emisión. */
+    private val recargas = ArrayDeque<Long>()
+    /** La persona ha pulsado OK o pausa: puede que lo haya parado ella. */
+    private var pausaPosible = false
+
+    /** Si el canal se queda pillado (delante pero sin sonido un buen rato), se vuelve a cargar solo. */
+    private val vigilar = object : Runnable {
+        override fun run() {
+            handler.postDelayed(this, 4_000)
+            val suena = cortina.haySonido()
+            if (suena) pausaPosible = false
+            if (suena || pausaPosible || cortina.puesta || teleApagadaDesde != 0L || !enReproductor() ||
+                !getSystemService(PowerManager::class.java).isInteractive
+            ) {
+                calladoDesde = 0L
+                return
+            }
+            val ahora = SystemClock.elapsedRealtime()
+            if (calladoDesde == 0L) calladoDesde = ahora
+            if (ahora - calladoDesde < PILLADO_MS) return
+            while (recargas.isNotEmpty() && ahora - recargas.first() > 10 * 60_000L) recargas.removeFirst()
+            if (recargas.size >= 3) return
+            recargas.addLast(ahora)
+            calladoDesde = 0L
+            Log.w(TAG, "Canal pillado: se vuelve a cargar")
+            cargado = null   // desde cero, no traer delante lo mismo que se ha pillado
+            volverALaTele(MainActivity.ZAP_REABRIR)
+        }
+    }
+
     // ---------------------------------------------------------------- botón Casa
 
     /** Casa una vez: se vuelve a Acho TV. Dos veces seguidas: se deja salir al menú. */
@@ -207,6 +245,7 @@ class Zapping : AccessibilityService() {
             handler.postDelayed(usarRespaldo, ESPERA_RESPALDO_MS)
         }
         pantallaDelante = null
+        pausaPosible = false
         enDirectoNuestro = true
         cortina.poner(numero, nombre, logo)
     }
@@ -235,6 +274,7 @@ class Zapping : AccessibilityService() {
     override fun onDestroy() {
         destapar()
         handler.removeCallbacks(mirarSiSigueSonando)
+        handler.removeCallbacks(vigilar)
         if (!esMovil) {
             runCatching { unregisterReceiver(alDespertar) }
             runCatching { unregisterReceiver(alEnchufarHdmi) }
@@ -253,6 +293,7 @@ class Zapping : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode in TECLAS_DE_PAUSA && !cortina.puesta) pausaPosible = true
         val zap = when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> 1
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
@@ -286,6 +327,12 @@ class Zapping : AccessibilityService() {
         private const val DOBLE_CASA_MS = 4_000L
         /** Volver sin recargar suena a los 6-10 s: si pasa de aquí, es que se ha atascado. */
         private const val ESPERA_RESPALDO_MS = 12_000L
+        /** Un canal en marcha nunca está tanto tiempo sin sonar, ni entre anuncios. */
+        private const val PILLADO_MS = 20_000L
+        private val TECLAS_DE_PAUSA = setOf(
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP,
+        )
         private const val CORTE_HDMI_MS = 3_000L
         private const val MAX_DORMIDA_MS = 30 * 60_000L
 

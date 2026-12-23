@@ -149,6 +149,8 @@ adb shell am start -n es.tvabuela/.MainActivity
 - **Las flechas no cambian de canal dentro de Nova o Telecinco:** alguien ha forzado el cierre de Acho TV y eso
   desactiva el servicio. Repite los dos últimos comandos del paso 5.
 - **Sale una pantalla de iniciar sesión:** entra en esa app con tu cuenta y vuelve.
+- **Algo falló hace un rato o ayer:** Acho TV guarda un diario (canales, bloqueos, errores) que no se borra al apagar
+  y no sale del aparato. Se lee con `adb shell dumpsys activity service es.tvabuela/.Zapping`
 - **Poner un canal desde el ordenador:** `adb shell am start -n es.tvabuela/.MainActivity --ei canal 7`
 
 ## Los canales

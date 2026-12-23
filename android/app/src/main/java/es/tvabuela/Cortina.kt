@@ -42,6 +42,7 @@ class Cortina(
     private val servicio: AccessibilityService,
     private val handler: Handler,
     private val enReproductor: () -> Boolean,
+    private val enMediaset: () -> Boolean,
     private val alAcabar: (seVe: Boolean) -> Unit,
 ) {
     private val ventanas get() = servicio.getSystemService(WindowManager::class.java)
@@ -75,7 +76,7 @@ class Cortina(
         }
         vista = nueva
         suenaElAnterior = haySonido()
-        Log.i(TAG, "Cortina puesta: $nombre")
+        Registro.apuntar("Cortina puesta: $nombre")
         // Antes de Android 8 no se puede saber si suena algo: se quita a los 8 segundos
         limite = SystemClock.uptimeMillis() + if (Build.VERSION.SDK_INT >= 26) 25_000L else 8_000L
         programarFin(0)
@@ -103,7 +104,7 @@ class Cortina(
         vigilaSonido = null
         vista?.let {
             ventanas.removeViewImmediate(it)
-            Log.i(TAG, "Cortina quitada")
+            Registro.apuntar("Cortina quitada")
         }
         vista = null
     }
@@ -114,8 +115,17 @@ class Cortina(
         handler.postAtTime(fin, if (ms > 0) minOf(SystemClock.uptimeMillis() + ms, limite) else limite)
     }
 
-    fun haySonido() = Build.VERSION.SDK_INT >= 26 &&
-        audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA }
+    private fun sonidos() = if (Build.VERSION.SDK_INT < 26) emptyList() else audio.activePlaybackConfigurations
+        .map { it.audioAttributes }.filter { it.usage == AudioAttributes.USAGE_MEDIA }
+
+    /** ¿Suena el canal? El sonido de Mediaset no cuenta si lo que se está viendo es otra cosa. */
+    fun haySonido() = sonidos().any { enMediaset() || !esDeMediaset(it) }
+
+    /** Mediaset está sonando por detrás del canal que se ve. */
+    fun suenaMediasetDetras() = !enMediaset() && sonidos().any(::esDeMediaset)
+
+    /** Android no dice de qué app es cada sonido, pero Mediaset (hecha con web) es la única que no indica el tipo. */
+    private fun esDeMediaset(a: AudioAttributes) = a.contentType == AudioAttributes.CONTENT_TYPE_UNKNOWN
 
     private companion object {
         const val TAG = "Zapping"

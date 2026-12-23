@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,8 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
+import java.io.FileDescriptor
+import java.io.PrintWriter
 
 /**
  * Hace que dentro de Atresplayer (o Mitele) el mando funcione como en una tele normal:
@@ -47,7 +50,7 @@ class Zapping : AccessibilityService() {
     private var esMovil = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val cortina = Cortina(this, handler, ::enReproductor) { seVe ->
+    private val cortina = Cortina(this, handler, ::enReproductor, ::enMediaset) { seVe ->
         // Solo cuenta como cargado si de verdad está sonando en el reproductor
         if (seVe && abriendo != null) cargado = abriendo
         destapar()
@@ -87,7 +90,7 @@ class Zapping : AccessibilityService() {
             val apagada = if (teleApagadaDesde == 0L) 0L else ahora - teleApagadaDesde
             teleApagadaDesde = 0L
             if (apagada < CORTE_HDMI_MS) return   // un parpadeo de la señal, no un apagado
-            Log.i(TAG, "Tele encendida tras ${apagada / 1000} s")
+            Registro.apuntar("Tele encendida tras ${apagada / 1000} s")
             if (apagada > MAX_DORMIDA_MS) cargado = null
             val viendoLaTele = paqueteDelante == packageName || paqueteDelante == appOficial()
             // Si se quedó en un canal y sigue sonando, no hace falta volver a cargarlo
@@ -106,6 +109,7 @@ class Zapping : AccessibilityService() {
 
     private val alDespertar = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            Registro.apuntar(if (intent.action == Intent.ACTION_SCREEN_OFF) "Se duerme" else "Se despierta")
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
                 apagadaDesde = SystemClock.elapsedRealtime()
                 return
@@ -120,6 +124,7 @@ class Zapping : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         activo = this
+        Registro.empezar(this)
         esMovil = packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
             !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         menusDeInicio = packageManager
@@ -132,11 +137,21 @@ class Zapping : AccessibilityService() {
             )
             registerReceiver(alEnchufarHdmi, IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG))
             // Antes de Android 8 no se puede saber si suena algo
-            if (Build.VERSION.SDK_INT >= 26) handler.postDelayed(vigilar, 4_000)
+            if (Build.VERSION.SDK_INT >= 26) {
+                handler.postDelayed(vigilar, 4_000)
+                vigilaIntruso = object : AudioManager.AudioPlaybackCallback() {
+                    override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+                        // Mediaset empieza a sonar y casi un segundo después reclama el sonido: antes no sirve
+                        if (intentos > 0 || !cortina.suenaMediasetDetras()) return
+                        handler.removeCallbacks(rescatar)
+                        handler.postDelayed(rescatar, 2_000)
+                    }
+                }.also { getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(it, handler) }
+            }
         }
         // Se pide también aquí recibir el mando (algunos sistemas no lo toman solo del XML)
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
-        Log.i(TAG, "Conectado, flags=${serviceInfo.flags}")
+        Registro.apuntar("Conectado, flags=${serviceInfo.flags}")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -146,9 +161,11 @@ class Zapping : AccessibilityService() {
         // Este evento también llega por menús, capas y controles del reproductor: solo cuentan
         // las pantallas de verdad (actividades); si no, el reproductor quedaría "tapado".
         if (!esPantalla(pkg, cls)) return
+        // Aviso atrasado de Mediaset cuando ya se está abriendo otro canal: no es lo que hay delante
+        if (cortina.puesta && pkg in APPS_DE_UNA_PANTALLA && pkg != appOficial()) return
         paqueteDelante = pkg
         pantallaDelante = cls
-        Log.i(TAG, "Delante: $pkg / $cls")
+        Registro.apuntar("Delante: $pkg / $cls")
         if (pkg == packageName) salidaPermitida = false
         if (pkg in menusDeInicio) haSalidoElMenu()
         // La otra app enseña su portada y no el reproductor: ya no sigue en el canal
@@ -170,6 +187,10 @@ class Zapping : AccessibilityService() {
         (pantallaDelante?.substringAfterLast('.')?.contains("player", ignoreCase = true) == true ||
             (paqueteDelante in APPS_DE_UNA_PANTALLA && pantallaDelante != null && enDirectoNuestro))
 
+    /** Se está viendo (o abriendo) un canal de Mediaset. Con Acho TV delante ya no, aunque fuera la última app. */
+    private fun enMediaset(): Boolean =
+        appOficial() in APPS_DE_UNA_PANTALLA && (cortina.puesta || paqueteDelante != packageName)
+
     /** true si la app oficial la abrimos nosotros en un canal (y no la persona desde el menú). */
     private var enDirectoNuestro = false
 
@@ -183,6 +204,7 @@ class Zapping : AccessibilityService() {
 
     /** Desde cuándo está el canal delante sin sonar (0 = suena o no toca vigilarlo). */
     private var calladoDesde = 0L
+    private var sonaba = false
     /** Cuándo se ha vuelto a cargar solo, para no pasarse la tarde intentándolo si no hay emisión. */
     private val recargas = ArrayDeque<Long>()
     /** La persona ha pulsado OK o pausa: puede que lo haya parado ella. */
@@ -193,6 +215,10 @@ class Zapping : AccessibilityService() {
         override fun run() {
             handler.postDelayed(this, 4_000)
             val suena = cortina.haySonido()
+            if (suena != sonaba) {
+                sonaba = suena
+                if (enReproductor()) Registro.apuntar(if (suena) "Vuelve a sonar" else "Se ha callado")
+            }
             if (suena) pausaPosible = false
             if (suena || pausaPosible || cortina.puesta || teleApagadaDesde != 0L || !enReproductor() ||
                 !getSystemService(PowerManager::class.java).isInteractive
@@ -203,13 +229,68 @@ class Zapping : AccessibilityService() {
             val ahora = SystemClock.elapsedRealtime()
             if (calladoDesde == 0L) calladoDesde = ahora
             if (ahora - calladoDesde < PILLADO_MS) return
-            while (recargas.isNotEmpty() && ahora - recargas.first() > 10 * 60_000L) recargas.removeFirst()
-            if (recargas.size >= 3) return
-            recargas.addLast(ahora)
-            calladoDesde = 0L
-            Log.w(TAG, "Canal pillado: se vuelve a cargar")
-            cargado = null   // desde cero, no traer delante lo mismo que se ha pillado
-            volverALaTele(MainActivity.ZAP_REABRIR)
+            recargar()
+        }
+    }
+
+    private fun recargar() {
+        val ahora = SystemClock.elapsedRealtime()
+        while (recargas.isNotEmpty() && ahora - recargas.first() > 10 * 60_000L) recargas.removeFirst()
+        if (recargas.size >= 3) return
+        recargas.addLast(ahora)
+        calladoDesde = 0L
+        Registro.apuntar("Canal pillado: se vuelve a cargar")
+        cargado = null   // desde cero, no traer delante lo mismo que se ha pillado
+        volverALaTele(MainActivity.ZAP_REABRIR)
+    }
+
+    // ---------------------------------------------------------------- Mediaset por detrás
+
+    private var vigilaIntruso: AudioManager.AudioPlaybackCallback? = null
+    private val rescates = ArrayDeque<Long>()
+    private val rescatar = Runnable { rescatarDeMediaset() }
+    /** Cuántas veces se ha dado a "play" en el rescate en marcha (0 = no hay ninguno). */
+    private var intentos = 0
+
+    /**
+     * Si se sale de Mediaset mientras carga, a los 15-20 s arranca igualmente aunque se haya cerrado su ventana:
+     * se queda con el sonido y Atresplayer se para con la imagen congelada. Se le da a "play" a Atresplayer, que
+     * recupera el sonido y sigue donde estaba, sin recargar; Mediaset, al perderlo, se calla.
+     */
+    private fun rescatarDeMediaset() {
+        val nuestra = paqueteDelante == packageName
+        val detras = cortina.suenaMediasetDetras()
+        if (cortina.puesta || (!nuestra && !enReproductor()) || (!detras && (intentos == 0 || cortina.haySonido()))) {
+            if (intentos > 0) Registro.apuntar(if (cortina.puesta) "Rescate a medias: otro canal" else "Rescatado")
+            intentos = 0
+            return
+        }
+        if (intentos == 0) {
+            val ahora = SystemClock.elapsedRealtime()
+            while (rescates.isNotEmpty() && ahora - rescates.first() > 60_000) rescates.removeFirst()
+            if (rescates.size >= 4) return   // no está sirviendo: que no se quede dándole sin parar
+            rescates.addLast(ahora)
+            Registro.apuntar("Mediaset suena por detrás: se la calla")
+        }
+        if (nuestra) {   // nuestro reproductor no se para: basta con quitarle el sonido a ella
+            Sonido.callarALosDemas(this)
+            return
+        }
+        if (++intentos > 6) {
+            intentos = 0
+            Registro.apuntar("No se ha podido rescatar")
+            Sonido.callarALosDemas(this)
+            recargar()
+            return
+        }
+        darAlPlay()
+        handler.postDelayed(rescatar, 2_500)
+    }
+
+    private fun darAlPlay() {
+        val audio = getSystemService(AudioManager::class.java)
+        for (accion in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            audio.dispatchMediaKeyEvent(KeyEvent(accion, KeyEvent.KEYCODE_MEDIA_PLAY))
         }
     }
 
@@ -259,7 +340,7 @@ class Zapping : AccessibilityService() {
         val enlace = enlaceDeRespaldo ?: return
         enlaceDeRespaldo = null
         if (!cortina.puesta) return
-        Log.i(TAG, "No se pudo volver sin recargar: enlace normal")
+        Registro.apuntar("No se pudo volver sin recargar: enlace normal")
         enlace.forEach { it.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION) }
         runCatching { startActivities(enlace) }
     }
@@ -275,6 +356,10 @@ class Zapping : AccessibilityService() {
         destapar()
         handler.removeCallbacks(mirarSiSigueSonando)
         handler.removeCallbacks(vigilar)
+        handler.removeCallbacks(rescatar)
+        if (Build.VERSION.SDK_INT >= 26) {
+            vigilaIntruso?.let { getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(it) }
+        }
         if (!esMovil) {
             runCatching { unregisterReceiver(alDespertar) }
             runCatching { unregisterReceiver(alEnchufarHdmi) }
@@ -308,7 +393,9 @@ class Zapping : AccessibilityService() {
         }
         val enDirecto = cortina.puesta || enReproductor()
         if (event.action == KeyEvent.ACTION_DOWN) {
-            Log.i(TAG, "Tecla ${event.keyCode}: delante=$paqueteDelante/$pantallaDelante -> ${if (enDirecto) "cambio" else "nada"}")
+            val tecla = "Tecla ${event.keyCode}: delante=$paqueteDelante/$pantallaDelante"
+            // En los menús del aparato no pinta nada: no se guarda en el diario
+            if (enDirecto) Registro.apuntar("$tecla -> cambio") else Log.i(TAG, "$tecla -> nada")
         }
         if (!enDirecto) return false
 
@@ -321,6 +408,9 @@ class Zapping : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    /** Enseña el diario: adb shell dumpsys activity service es.tvabuela/.Zapping */
+    override fun dump(fd: FileDescriptor, writer: PrintWriter, args: Array<String>?) = Registro.volcar(writer)
 
     companion object {
         private const val TAG = "Zapping"

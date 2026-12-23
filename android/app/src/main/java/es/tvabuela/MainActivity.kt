@@ -88,6 +88,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Registro.empezar(this)
         setContentView(R.layout.activity_main)
         canales = Canal.leer(assets.open("canales.json").bufferedReader().readText())
         cargarLogos()
@@ -156,6 +157,7 @@ class MainActivity : Activity() {
                     if (state == Player.STATE_READY) { handler.removeCallbacks(noCarga); aviso(null) }
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    Registro.apuntar("No funciona ${canales[actual].nombre}: ${error.errorCodeName}")
                     handler.removeCallbacks(noCarga)
                     noCarga.run()
                 }
@@ -222,6 +224,7 @@ class MainActivity : Activity() {
         actual = (i + canales.size) % canales.size
         prefs.edit().putInt(PREF_ULTIMO_CANAL, actual).apply()
         val c = canales[actual]
+        Registro.apuntar("Canal ${actual + 1} ${c.nombre}" + if (abrirSola) "" else " (sin abrir)")
         mostrarCartel()
         handler.removeCallbacks(noCarga)
         handler.removeCallbacks(abrirApp)
